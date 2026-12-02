@@ -53,16 +53,16 @@ class TestConnectionTask extends AbstractTask implements LoggerAwareInterface
         try {
             // Get services from container if not injected via setters
             if ($this->configurationService === null) {
-                $this->configurationService = GeneralUtility::getContainer()->get(ConfigurationService::class);
+                $this->configurationService = GeneralUtility::makeInstance(ConfigurationService::class);
             }
             if ($this->siteFinder === null) {
-                $this->siteFinder = GeneralUtility::getContainer()->get(SiteFinder::class);
+                $this->siteFinder = GeneralUtility::makeInstance(SiteFinder::class);
             }
             if ($this->cloudflareApiService === null) {
-                $this->cloudflareApiService = GeneralUtility::getContainer()->get(CloudflareApiService::class);
+                $this->cloudflareApiService = GeneralUtility::makeInstance(CloudflareApiService::class);
             }
             if ($this->testStatusService === null) {
-                $this->testStatusService = GeneralUtility::getContainer()->get(TestStatusService::class);
+                $this->testStatusService = GeneralUtility::makeInstance(TestStatusService::class);
             }
 
             if (($disabledReason = $this->configurationService->getDisabledReason()) !== null) {
@@ -136,7 +136,7 @@ class TestConnectionTask extends AbstractTask implements LoggerAwareInterface
     private function sendErrorNotification(\Throwable $exception): void
     {
         try {
-            $emailService = GeneralUtility::getContainer()->get(EmailNotificationService::class);
+            $emailService = GeneralUtility::makeInstance(EmailNotificationService::class);
             $emailService->notifyTaskError('TestConnectionTask', $exception);
         } catch (\Exception $e) {
             $this->logger?->warning('IgniterCF: Could not send error notification', [

@@ -30,7 +30,7 @@ class GenerateChartDataTask extends AbstractTask implements LoggerAwareInterface
     public function execute(): bool
     {
         try {
-            $chartDataService = GeneralUtility::getContainer()->get(ChartDataService::class);
+            $chartDataService = GeneralUtility::makeInstance(ChartDataService::class);
 
             $data = $chartDataService->generate($this->days);
 

@@ -25,8 +25,8 @@ class PurgeOldLogsTask extends AbstractTask implements LoggerAwareInterface
     public function execute(): bool
     {
         try {
-            $configurationService = GeneralUtility::getContainer()->get(ConfigurationService::class);
-            $cloudflareLogService = GeneralUtility::getContainer()->get(CloudflareLogService::class);
+            $configurationService = GeneralUtility::makeInstance(ConfigurationService::class);
+            $cloudflareLogService = GeneralUtility::makeInstance(CloudflareLogService::class);
 
             $retentionDays = $configurationService->getLogRetentionDays();
 
@@ -59,7 +59,7 @@ class PurgeOldLogsTask extends AbstractTask implements LoggerAwareInterface
     public function getAdditionalInformation(): string
     {
         try {
-            $configurationService = GeneralUtility::getContainer()->get(ConfigurationService::class);
+            $configurationService = GeneralUtility::makeInstance(ConfigurationService::class);
             $languageService = $GLOBALS['LANG'] ?? GeneralUtility::makeInstance(LanguageService::class);
 
             $retentionDays = $configurationService->getLogRetentionDays();

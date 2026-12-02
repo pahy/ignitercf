@@ -33,15 +33,14 @@ class PurgeZoneTask extends AbstractTask implements LoggerAwareInterface
         }
 
         try {
-            $container = GeneralUtility::getContainer();
-            $configurationService = $container->get(ConfigurationService::class);
+            $configurationService = GeneralUtility::makeInstance(ConfigurationService::class);
 
             if (($disabledReason = $configurationService->getDisabledReason()) !== null) {
                 $this->logger?->warning('IgniterCF: Scheduler task skipped - ' . $disabledReason);
                 return true;
             }
 
-            $siteFinder = $container->get(SiteFinder::class);
+            $siteFinder = GeneralUtility::makeInstance(SiteFinder::class);
 
             try {
                 $site = $siteFinder->getSiteByIdentifier($this->siteIdentifier);
@@ -60,7 +59,7 @@ class PurgeZoneTask extends AbstractTask implements LoggerAwareInterface
                 return false;
             }
 
-            $cloudflareApiService = $container->get(CloudflareApiService::class);
+            $cloudflareApiService = GeneralUtility::makeInstance(CloudflareApiService::class);
             $cloudflareApiService->purgeEverything($site);
 
             $this->logger?->info('IgniterCF: Scheduler task - zone purged', [
@@ -90,7 +89,7 @@ class PurgeZoneTask extends AbstractTask implements LoggerAwareInterface
     private function sendErrorNotification(\Throwable $exception, array $additionalContext = []): void
     {
         try {
-            $emailService = GeneralUtility::getContainer()->get(EmailNotificationService::class);
+            $emailService = GeneralUtility::makeInstance(EmailNotificationService::class);
             $emailService->notifyTaskError(
                 'PurgeZoneTask',
                 $exception,

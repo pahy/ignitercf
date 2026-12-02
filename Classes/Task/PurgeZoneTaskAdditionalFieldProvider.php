@@ -30,7 +30,7 @@ class PurgeZoneTaskAdditionalFieldProvider extends AbstractAdditionalFieldProvid
         ?LanguageService $languageService = null,
     ) {
         $this->siteFinder = $siteFinder ?? GeneralUtility::makeInstance(SiteFinder::class);
-        $this->configurationService = $configurationService ?? GeneralUtility::getContainer()->get(ConfigurationService::class);
+        $this->configurationService = $configurationService ?? GeneralUtility::makeInstance(ConfigurationService::class);
         $this->languageService = $languageService ?? $GLOBALS['LANG'];
     }
 

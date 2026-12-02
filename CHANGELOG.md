@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cloudflare API messages (token/zone check) are translatable; all 9 language files contain the
   new labels.
 
+### Internal
+- Scheduler tasks fetch services with `GeneralUtility::makeInstance()` instead of the `@internal`
+  `GeneralUtility::getContainer()`; `Services.yaml` is grouped by reason and no longer overrides core's `SiteFinder`.
+
 ### Added
 - Functional tests (SQLite) for the DataHandler hooks and the scheduled-publication query, GitHub
   Actions workflow (PHP 8.2-8.4, TYPO3 12.4 and 13.4).

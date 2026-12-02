@@ -38,15 +38,14 @@ class PurgePageTask extends AbstractTask implements LoggerAwareInterface
         }
 
         try {
-            $container = GeneralUtility::getContainer();
-            $configurationService = $container->get(ConfigurationService::class);
+            $configurationService = GeneralUtility::makeInstance(ConfigurationService::class);
 
             if (($disabledReason = $configurationService->getDisabledReason()) !== null) {
                 $this->logger?->warning('IgniterCF: Scheduler task skipped - ' . $disabledReason);
                 return true;
             }
 
-            $cacheClearService = $container->get(CacheClearService::class);
+            $cacheClearService = GeneralUtility::makeInstance(CacheClearService::class);
 
             if ($this->languageUid >= 0) {
                 $result = $cacheClearService->clearCacheForPages([$this->pageUid], [$this->languageUid]);
@@ -96,7 +95,7 @@ class PurgePageTask extends AbstractTask implements LoggerAwareInterface
     private function sendErrorNotification(\Throwable $exception): void
     {
         try {
-            $emailService = GeneralUtility::getContainer()->get(EmailNotificationService::class);
+            $emailService = GeneralUtility::makeInstance(EmailNotificationService::class);
             $emailService->notifyTaskError(
                 'PurgePageTask',
                 $exception,
