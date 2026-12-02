@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pahy\Ignitercf\Task;
 
+use Pahy\Ignitercf\Exception\CloudflareException;
 use Pahy\Ignitercf\Service\CacheClearService;
 use Pahy\Ignitercf\Service\ConfigurationService;
 use Pahy\Ignitercf\Service\EmailNotificationService;
@@ -39,7 +40,9 @@ class PurgeAllTask extends AbstractTask implements LoggerAwareInterface
                     'errorCount' => $result->errorCount,
                     'errors' => $result->errors,
                 ]);
-                // Still return true as some zones may have been purged successfully
+                // Fail the task so the Scheduler shows it and the error mail is sent,
+                // even if some zones were purged successfully
+                throw new CloudflareException('Purge failed: ' . implode('; ', $result->errors));
             } else {
                 $this->logger?->info('IgniterCF: Scheduler task - all zones purged', [
                     'urlCount' => $result->urlCount,

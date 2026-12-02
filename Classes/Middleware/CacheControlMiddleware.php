@@ -33,8 +33,8 @@ final class CacheControlMiddleware implements MiddlewareInterface, LoggerAwareIn
         // Generate response first
         $response = $handler->handle($request);
 
-        // Check 1: Backend user logged in?
-        $hasBackendSession = $this->hasBackendUserSession($request);
+        // Check 1: Backend or frontend user session (preview, personalised content)?
+        $hasBackendSession = $this->hasUserSession($request);
 
         // Check 2: Current page should not be cached?
         $shouldNotCache = $this->shouldNotCachePage($request);
@@ -42,7 +42,7 @@ final class CacheControlMiddleware implements MiddlewareInterface, LoggerAwareIn
         // If any check is true: Set no-cache headers
         if ($hasBackendSession || $shouldNotCache) {
             $this->logger?->debug('Setting no-cache headers', [
-                'backend_session' => $hasBackendSession,
+                'user_session' => $hasBackendSession,
                 'should_not_cache' => $shouldNotCache,
                 'uri' => (string)$request->getUri(),
             ]);
@@ -57,12 +57,21 @@ final class CacheControlMiddleware implements MiddlewareInterface, LoggerAwareIn
     }
 
     /**
-     * Check if backend user session exists
+     * Check if a backend or frontend user session cookie exists
+     *
+     * Responses for logged-in users must not be stored in a shared cache.
      */
-    private function hasBackendUserSession(ServerRequestInterface $request): bool
+    private function hasUserSession(ServerRequestInterface $request): bool
     {
         $cookies = $request->getCookieParams();
-        return isset($cookies['be_typo_user']) && !empty($cookies['be_typo_user']);
+
+        foreach (['be_typo_user', 'fe_typo_user'] as $cookieName) {
+            if (!empty($cookies[$cookieName])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

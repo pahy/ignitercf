@@ -66,7 +66,18 @@ final class PurgeAllCommand extends Command
             if ($dryRun) {
                 $io->success('Would purge all configured Cloudflare zones.');
             } else {
-                $this->cacheClearService->clearAllZones();
+                $result = $this->cacheClearService->clearAllZones();
+
+                if ($result->hasErrors()) {
+                    $io->error('Purge failed: ' . implode('; ', $result->errors));
+                    return Command::FAILURE;
+                }
+
+                if ($result->isEmpty()) {
+                    $io->warning('Nothing purged: no site has a complete Cloudflare configuration.');
+                    return Command::FAILURE;
+                }
+
                 $io->success('All Cloudflare zones purged.');
             }
 

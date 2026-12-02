@@ -1,2 +1,8 @@
 CLAUDE.md
 .idea/
+/vendor/
+/composer.lock
+/.Build/
+.phpunit.result.cache
+/.phpunit.cache/
+/public/

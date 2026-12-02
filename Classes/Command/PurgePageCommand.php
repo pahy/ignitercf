@@ -101,13 +101,26 @@ final class PurgePageCommand extends Command
                     $io->success(sprintf('Would purge page %d, all languages.', $pageId));
                 }
             } else {
-                if ($languageId !== null) {
-                    $this->cacheClearService->clearCacheForPages([$pageId], [$languageId]);
-                    $io->success(sprintf('Page %d, language %d purged.', $pageId, $languageId));
-                } else {
-                    $this->cacheClearService->clearCacheForPage($pageId);
-                    $io->success(sprintf('Page %d purged (all languages).', $pageId));
+                $result = $languageId !== null
+                    ? $this->cacheClearService->clearCacheForPages([$pageId], [$languageId])
+                    : $this->cacheClearService->clearCacheForPage($pageId);
+
+                if ($result->hasErrors()) {
+                    $io->error('Purge failed: ' . implode('; ', $result->errors));
+                    return Command::FAILURE;
                 }
+
+                if ($result->isEmpty()) {
+                    $io->warning(sprintf(
+                        'Nothing purged for page %d: no configured site, or the page has no public URL (hidden, deleted, sysfolder).',
+                        $pageId
+                    ));
+                    return Command::FAILURE;
+                }
+
+                $io->success($languageId !== null
+                    ? sprintf('Page %d, language %d purged.', $pageId, $languageId)
+                    : sprintf('Page %d purged (all languages).', $pageId));
             }
 
             return Command::SUCCESS;

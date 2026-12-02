@@ -3,7 +3,13 @@
     "type": "typo3-cms-extension",
     "description": "Cloudflare Cache Purge (unofficial) - Automatically purge Cloudflare cache when content changes. Unofficial TYPO3 integration - not affiliated with Cloudflare, Inc.",
     "license": "GPL-2.0-or-later",
-    "keywords": ["TYPO3", "Cloudflare", "Cache", "CDN", "Purge"],
+    "keywords": [
+        "TYPO3",
+        "Cloudflare",
+        "Cache",
+        "CDN",
+        "Purge"
+    ],
     "authors": [
         {
             "name": "Patrick Hayder",
@@ -25,5 +31,21 @@
         "typo3/cms": {
             "extension-key": "ignitercf"
         }
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5",
+        "typo3/testing-framework": "^8.0"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Pahy\\Ignitercf\\Tests\\": "Tests/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "typo3/cms-composer-installers": true,
+            "typo3/class-alias-loader": true
+        },
+        "sort-packages": true
     }
 }

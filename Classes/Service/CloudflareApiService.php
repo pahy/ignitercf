@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Pahy\Ignitercf\Service;
 
+use GuzzleHttp\Exception\TransferException;
 use Pahy\Ignitercf\Exception\CloudflareException;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use TYPO3\CMS\Core\Http\RequestFactory;
@@ -12,15 +14,22 @@ use TYPO3\CMS\Core\Site\Entity\Site;
 
 /**
  * Service for Cloudflare API v4 communication
+ *
+ * All requests go through request(), which applies timeouts, disables Guzzle's HTTP-error
+ * exceptions (status codes are evaluated here) and retries transient failures (HTTP 429, 5xx,
+ * network errors) with backoff. Purge requests are idempotent, so retrying is safe.
  */
-final class CloudflareApiService implements LoggerAwareInterface
+class CloudflareApiService implements LoggerAwareInterface
 {
     use LoggerAwareTrait;
 
     private const API_ENDPOINT = 'https://api.cloudflare.com/client/v4/zones/%s/purge_cache';
     private const API_ZONE_DETAILS = 'https://api.cloudflare.com/client/v4/zones/%s';
     private const API_VERIFY_TOKEN = 'https://api.cloudflare.com/client/v4/user/tokens/verify';
+    private const API_VERIFY_ACCOUNT_TOKEN = 'https://api.cloudflare.com/client/v4/accounts/%s/tokens/verify';
     private const MAX_URLS_PER_REQUEST = 30;
+    private const BACKOFF_BASE_MS = 500;
+    private const MAX_RETRY_AFTER_SECONDS = 5;
 
     public function __construct(
         private readonly RequestFactory $requestFactory,
@@ -43,7 +52,6 @@ final class CloudflareApiService implements LoggerAwareInterface
             return true;
         }
 
-        // Validation: Max 30 URLs per request
         if (count($urls) > self::MAX_URLS_PER_REQUEST) {
             throw new \InvalidArgumentException(
                 sprintf('Max. %d URLs per request allowed, got %d', self::MAX_URLS_PER_REQUEST, count($urls))
@@ -51,12 +59,11 @@ final class CloudflareApiService implements LoggerAwareInterface
         }
 
         $config = $this->getCloudflareConfig($site);
-        $body = json_encode(['files' => array_values($urls)]);
 
         return $this->sendPurgeRequest(
             zoneId: $config['zoneId'],
             apiToken: $config['apiToken'],
-            body: $body,
+            body: json_encode(['files' => array_values($urls)], JSON_THROW_ON_ERROR),
             logType: 'purge_urls',
             siteIdentifier: $site->getIdentifier(),
             urls: $urls,
@@ -67,19 +74,17 @@ final class CloudflareApiService implements LoggerAwareInterface
     /**
      * Purge entire Cloudflare cache for a zone
      *
-     * @param Site $site Site configuration containing Cloudflare settings
      * @return bool True on success
      * @throws CloudflareException On API errors
      */
     public function purgeEverything(Site $site): bool
     {
         $config = $this->getCloudflareConfig($site);
-        $body = json_encode(['purge_everything' => true]);
 
         return $this->sendPurgeRequest(
             zoneId: $config['zoneId'],
             apiToken: $config['apiToken'],
-            body: $body,
+            body: json_encode(['purge_everything' => true], JSON_THROW_ON_ERROR),
             logType: 'purge_everything',
             siteIdentifier: $site->getIdentifier(),
             urls: []
@@ -89,8 +94,11 @@ final class CloudflareApiService implements LoggerAwareInterface
     /**
      * Verify API token validity with Cloudflare
      *
-     * @param Site $site Site configuration containing Cloudflare settings
-     * @return array{valid: bool, status: string, message: string, expires_on?: string}
+     * User-owned tokens are verified via /user/tokens/verify. Account-owned tokens are rejected
+     * by that endpoint and need /accounts/{id}/tokens/verify, which is used when an account ID
+     * is configured (IGNITERCF_ACCOUNT_ID or site config cloudflare.accountId).
+     *
+     * @return array{valid: bool, status: string, message: string, expires_on?: string|null}
      */
     public function verifyToken(Site $site): array
     {
@@ -104,28 +112,22 @@ final class CloudflareApiService implements LoggerAwareInterface
             ];
         }
 
-        $additionalOptions = [
-            'headers' => [
-                'Authorization' => 'Bearer ' . $apiToken,
-                'Content-Type' => 'application/json',
-            ],
-        ];
+        $accountId = $this->configurationService->getAccountIdForSite($site);
+        $url = $accountId !== ''
+            ? sprintf(self::API_VERIFY_ACCOUNT_TOKEN, rawurlencode($accountId))
+            : self::API_VERIFY_TOKEN;
 
         try {
-            $response = $this->requestFactory->request(self::API_VERIFY_TOKEN, 'GET', $additionalOptions);
-            $statusCode = $response->getStatusCode();
-            $responseBody = $response->getBody()->getContents();
-            $data = json_decode($responseBody, true);
+            $response = $this->request('GET', $url, $apiToken);
+            $data = $this->decode($response);
 
-            if ($data === null || $statusCode !== 200 || !isset($data['success']) || $data['success'] !== true) {
-                $errors = is_array($data) ? ($data['errors'] ?? []) : [];
-                $errorMessage = !empty($errors) ? $errors[0]['message'] ?? 'Unknown error' : 'Token verification failed';
+            if ($data === null || $response->getStatusCode() !== 200 || ($data['success'] ?? false) !== true) {
+                $message = $this->firstErrorMessage($data) ?? 'Token verification failed';
+                if ($accountId === '') {
+                    $message .= ' (account-owned tokens: set IGNITERCF_ACCOUNT_ID)';
+                }
 
-                return [
-                    'valid' => false,
-                    'status' => 'invalid',
-                    'message' => $errorMessage,
-                ];
+                return ['valid' => false, 'status' => 'invalid', 'message' => $message];
             }
 
             $result = $data['result'] ?? [];
@@ -145,11 +147,11 @@ final class CloudflareApiService implements LoggerAwareInterface
                 'message' => 'Token is valid and active',
                 'expires_on' => $result['expires_on'] ?? null,
             ];
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return [
                 'valid' => false,
                 'status' => 'error',
-                'message' => 'Connection failed: ' . $e->getMessage(),
+                'message' => 'Connection failed: ' . $this->maskSensitiveData($e->getMessage()),
             ];
         }
     }
@@ -157,7 +159,6 @@ final class CloudflareApiService implements LoggerAwareInterface
     /**
      * Test full connection to Cloudflare (token + zone access)
      *
-     * @param Site $site Site configuration
      * @return array{success: bool, token: array, zone: array, responseTimeMs: float}
      */
     public function testConnection(Site $site): array
@@ -170,7 +171,6 @@ final class CloudflareApiService implements LoggerAwareInterface
             'responseTimeMs' => 0,
         ];
 
-        // Check configuration
         $zoneId = $this->configurationService->getZoneIdForSite($site);
         $apiToken = $this->configurationService->getApiTokenForSite($site);
 
@@ -200,7 +200,6 @@ final class CloudflareApiService implements LoggerAwareInterface
             return $result;
         }
 
-        // Test token validity
         $tokenResult = $this->verifyToken($site);
         $result['token'] = $tokenResult;
 
@@ -209,7 +208,6 @@ final class CloudflareApiService implements LoggerAwareInterface
             return $result;
         }
 
-        // Test zone access
         $zoneResult = $this->verifyZoneAccess($zoneId, $apiToken);
         $result['zone'] = $zoneResult;
 
@@ -220,98 +218,57 @@ final class CloudflareApiService implements LoggerAwareInterface
     }
 
     /**
-     * Verify zone access with Cloudflare API
-     *
-     * @param string $zoneId Zone ID
-     * @param string $apiToken API Token
      * @return array{valid: bool, status: string, message: string, name: string}
      */
     private function verifyZoneAccess(string $zoneId, string $apiToken): array
     {
-        $url = sprintf(self::API_ZONE_DETAILS, $zoneId);
-
-        $additionalOptions = [
-            'headers' => [
-                'Authorization' => 'Bearer ' . $apiToken,
-                'Content-Type' => 'application/json',
-            ],
+        $invalid = static fn(string $status, string $message): array => [
+            'valid' => false,
+            'status' => $status,
+            'message' => $message,
+            'name' => '',
         ];
 
         try {
-            $response = $this->requestFactory->request($url, 'GET', $additionalOptions);
+            $response = $this->request('GET', sprintf(self::API_ZONE_DETAILS, rawurlencode($zoneId)), $apiToken);
             $statusCode = $response->getStatusCode();
-            $responseBody = $response->getBody()->getContents();
-            $data = json_decode($responseBody, true);
-
-            if ($data === null) {
-                return [
-                    'valid' => false,
-                    'status' => 'invalid_response',
-                    'message' => 'Invalid JSON response from Cloudflare API',
-                    'name' => '',
-                ];
-            }
+            $data = $this->decode($response);
 
             if ($statusCode === 404) {
-                return [
-                    'valid' => false,
-                    'status' => 'not_found',
-                    'message' => 'Zone not found - check Zone ID',
-                    'name' => '',
-                ];
+                return $invalid('not_found', 'Zone not found - check Zone ID');
             }
 
             if ($statusCode === 403) {
-                return [
-                    'valid' => false,
-                    'status' => 'forbidden',
-                    'message' => 'Access denied - token lacks zone permissions',
-                    'name' => '',
-                ];
+                return $invalid('forbidden', 'Access denied - token lacks zone permissions');
             }
 
-            if ($statusCode !== 200 || !isset($data['success']) || $data['success'] !== true) {
-                $errors = $data['errors'] ?? [];
-                $errorMessage = !empty($errors) ? $errors[0]['message'] ?? 'Unknown error' : 'Zone verification failed';
-
-                return [
-                    'valid' => false,
-                    'status' => 'error',
-                    'message' => $errorMessage,
-                    'name' => '',
-                ];
+            if ($data === null) {
+                return $invalid('invalid_response', 'Invalid JSON response from Cloudflare API');
             }
 
-            $zoneData = $data['result'] ?? [];
-            $zoneName = $zoneData['name'] ?? 'Unknown';
-            $zoneStatus = $zoneData['status'] ?? 'unknown';
+            if ($statusCode !== 200 || ($data['success'] ?? false) !== true) {
+                return $invalid('error', $this->firstErrorMessage($data) ?? 'Zone verification failed');
+            }
+
+            $zoneName = $data['result']['name'] ?? 'Unknown';
 
             return [
                 'valid' => true,
-                'status' => $zoneStatus,
+                'status' => $data['result']['status'] ?? 'unknown',
                 'message' => sprintf('Zone "%s" accessible', $zoneName),
                 'name' => $zoneName,
             ];
-        } catch (\Exception $e) {
-            return [
-                'valid' => false,
-                'status' => 'error',
-                'message' => 'Connection failed: ' . $e->getMessage(),
-                'name' => '',
-            ];
+        } catch (\Throwable $e) {
+            return $invalid('error', 'Connection failed: ' . $this->maskSensitiveData($e->getMessage()));
         }
     }
 
     /**
-     * Get and validate Cloudflare configuration from site via ConfigurationService
-     *
-     * @param Site $site Site configuration
      * @return array{zoneId: string, apiToken: string}
      * @throws CloudflareException If configuration is missing
      */
     private function getCloudflareConfig(Site $site): array
     {
-        // Validate configuration - throws CloudflareException if invalid
         $this->configurationService->validateSiteConfiguration($site);
 
         return [
@@ -321,16 +278,10 @@ final class CloudflareApiService implements LoggerAwareInterface
     }
 
     /**
-     * Send purge request to Cloudflare API
+     * Send purge request to Cloudflare API and log the outcome
      *
-     * @param string $zoneId Cloudflare zone ID
-     * @param string $apiToken Cloudflare API token
-     * @param string $body Request body (JSON)
-     * @param string $logType Log type (purge_urls, purge_everything)
-     * @param string $siteIdentifier Site identifier for logging
      * @param array<string> $urls URLs for logging
      * @param array<int> $pageIds Page UIDs for logging
-     * @return bool True on success
      * @throws CloudflareException On API errors
      */
     private function sendPurgeRequest(
@@ -342,80 +293,155 @@ final class CloudflareApiService implements LoggerAwareInterface
         array $urls,
         array $pageIds = []
     ): bool {
-        $url = sprintf(self::API_ENDPOINT, $zoneId);
+        $startTime = microtime(true);
+        $statusCode = 0;
+        $responseBody = '';
 
-        $additionalOptions = [
+        try {
+            $response = $this->request(
+                'POST',
+                sprintf(self::API_ENDPOINT, rawurlencode($zoneId)),
+                $apiToken,
+                $body
+            );
+            $statusCode = $response->getStatusCode();
+            $responseBody = (string)$response->getBody();
+            $data = json_decode($responseBody, true);
+
+            if ($statusCode === 200 && is_array($data) && ($data['success'] ?? false) === true) {
+                $this->cloudflareLogService->logSuccess(
+                    $logType,
+                    $zoneId,
+                    $siteIdentifier,
+                    $urls,
+                    (microtime(true) - $startTime) * 1000,
+                    $pageIds
+                );
+
+                return true;
+            }
+
+            $errorMessage = match (true) {
+                $statusCode !== 200 => sprintf('API request failed with status %d', $statusCode),
+                !is_array($data) => 'Invalid JSON response from Cloudflare API',
+                default => 'API returned success=false: ' . json_encode($data['errors'] ?? []),
+            };
+            $previous = null;
+        } catch (\Throwable $e) {
+            $errorMessage = 'Cloudflare API request failed: ' . $this->maskSensitiveData($e->getMessage());
+            $previous = $e;
+        }
+
+        $this->cloudflareLogService->logError(
+            $logType,
+            $zoneId,
+            $siteIdentifier,
+            $urls,
+            $errorMessage,
+            (microtime(true) - $startTime) * 1000,
+            $pageIds
+        );
+
+        throw CloudflareException::fromApiError(
+            $errorMessage,
+            $statusCode,
+            $responseBody,
+            $zoneId,
+            $siteIdentifier,
+            $urls,
+            $previous
+        );
+    }
+
+    /**
+     * Perform one API request with timeout and retry on transient failures
+     *
+     * @throws \Throwable The last error if all attempts failed with an exception
+     */
+    private function request(string $method, string $url, string $apiToken, ?string $body = null): ResponseInterface
+    {
+        $timeout = $this->configurationService->getHttpTimeout();
+        $maxRetries = $this->configurationService->getHttpRetries();
+
+        $options = [
             'headers' => [
                 'Authorization' => 'Bearer ' . $apiToken,
                 'Content-Type' => 'application/json',
             ],
-            'body' => $body,
+            'timeout' => $timeout,
+            'connect_timeout' => $timeout,
+            'http_errors' => false,
         ];
-
-        $startTime = microtime(true);
-
-        try {
-            $response = $this->requestFactory->request($url, 'POST', $additionalOptions);
-            $responseTimeMs = (microtime(true) - $startTime) * 1000;
-
-            $statusCode = $response->getStatusCode();
-            $responseBody = $response->getBody()->getContents();
-
-            if ($statusCode !== 200) {
-                $errorMessage = sprintf('API request failed with status %d', $statusCode);
-                $this->cloudflareLogService->logError($logType, $zoneId, $siteIdentifier, $urls, $errorMessage, $responseTimeMs, $pageIds);
-                throw CloudflareException::fromApiError(
-                    $errorMessage,
-                    $statusCode,
-                    $responseBody,
-                    $zoneId,
-                    $siteIdentifier,
-                    $urls
-                );
-            }
-
-            $data = json_decode($responseBody, true);
-
-            if ($data === null || !isset($data['success']) || $data['success'] !== true) {
-                $errors = is_array($data) ? ($data['errors'] ?? []) : [];
-                $errorMessage = $data === null
-                    ? 'Invalid JSON response from Cloudflare API'
-                    : 'API returned success=false: ' . json_encode($errors);
-                $this->cloudflareLogService->logError($logType, $zoneId, $siteIdentifier, $urls, $errorMessage, $responseTimeMs, $pageIds);
-                throw CloudflareException::fromApiError(
-                    $errorMessage,
-                    $statusCode,
-                    $responseBody,
-                    $zoneId,
-                    $siteIdentifier,
-                    $urls
-                );
-            }
-
-            // Log successful request
-            $this->cloudflareLogService->logSuccess($logType, $zoneId, $siteIdentifier, $urls, $responseTimeMs, $pageIds);
-
-            return true;
-         } catch (\Exception $e) {
-            $responseTimeMs = (microtime(true) - $startTime) * 1000;
-
-            if ($e instanceof CloudflareException) {
-                throw $e;
-            }
-
-            $errorMessage = 'Cloudflare API request failed: ' . $this->maskSensitiveData($e->getMessage());
-            $this->cloudflareLogService->logError($logType, $zoneId, $siteIdentifier, $urls, $errorMessage, $responseTimeMs, $pageIds);
-
-            throw CloudflareException::fromApiError(
-                $errorMessage,
-                0,
-                '',
-                $zoneId,
-                $siteIdentifier,
-                $urls,
-                $e
-            );
+        if ($body !== null) {
+            $options['body'] = $body;
         }
+
+        for ($attempt = 0;; $attempt++) {
+            try {
+                $response = $this->requestFactory->request($url, $method, $options);
+            } catch (TransferException $e) {
+                if ($attempt >= $maxRetries) {
+                    throw $e;
+                }
+                $this->logger?->warning('Cloudflare request failed, retrying', [
+                    'attempt' => $attempt + 1,
+                    'error' => $this->maskSensitiveData($e->getMessage()),
+                ]);
+                $this->sleepMilliseconds($this->backoffMilliseconds($attempt, null));
+                continue;
+            }
+
+            $status = $response->getStatusCode();
+            $transient = $status === 429 || $status >= 500;
+
+            if (!$transient || $attempt >= $maxRetries) {
+                return $response;
+            }
+
+            $this->logger?->warning('Cloudflare returned a transient error, retrying', [
+                'attempt' => $attempt + 1,
+                'status' => $status,
+            ]);
+            $this->sleepMilliseconds($this->backoffMilliseconds($attempt, $response));
+        }
+    }
+
+    private function backoffMilliseconds(int $attempt, ?ResponseInterface $response): int
+    {
+        $retryAfter = $response?->getHeaderLine('Retry-After') ?? '';
+        if ($retryAfter !== '' && ctype_digit($retryAfter)) {
+            return min((int)$retryAfter, self::MAX_RETRY_AFTER_SECONDS) * 1000;
+        }
+
+        return self::BACKOFF_BASE_MS * (2 ** $attempt);
+    }
+
+    /**
+     * Pause between retries (overridable for tests)
+     */
+    protected function sleepMilliseconds(int $milliseconds): void
+    {
+        usleep($milliseconds * 1000);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function decode(ResponseInterface $response): ?array
+    {
+        $data = json_decode((string)$response->getBody(), true);
+
+        return is_array($data) ? $data : null;
+    }
+
+    /**
+     * @param array<string, mixed>|null $data
+     */
+    private function firstErrorMessage(?array $data): ?string
+    {
+        $message = $data['errors'][0]['message'] ?? null;
+
+        return is_string($message) && $message !== '' ? $message : null;
     }
 
     /**
@@ -423,12 +449,8 @@ final class CloudflareApiService implements LoggerAwareInterface
      */
     private function maskSensitiveData(string $message): string
     {
-        // Mask Bearer tokens
-        $message = preg_replace('/Bearer\s+[a-zA-Z0-9._-]{20,}/', 'Bearer [REDACTED]', $message);
+        $message = preg_replace('/Bearer\s+[a-zA-Z0-9._-]{20,}/', 'Bearer [REDACTED]', $message) ?? $message;
 
-        // Mask URLs containing sensitive parameters
-        $message = preg_replace('/(?:token|api_token|auth)=[a-zA-Z0-9._-]{10,}/i', '$0=[REDACTED]', $message);
-
-        return $message;
+        return preg_replace('/(token|api_token|auth)=[a-zA-Z0-9._-]{10,}/i', '$1=[REDACTED]', $message) ?? $message;
     }
 }

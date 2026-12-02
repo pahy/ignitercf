@@ -6,6 +6,7 @@ namespace Pahy\Ignitercf\Service;
 
 use Pahy\Ignitercf\Exception\CloudflareException;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Site\Entity\Site;
 
 /**
@@ -28,6 +29,8 @@ use TYPO3\CMS\Core\Site\Entity\Site;
  *
  * Global Environment Variables:
  * - IGNITERCF_ENABLED
+ * - IGNITERCF_ALLOW_IN_DEVELOPMENT (purge also in Development context, default off)
+ * - IGNITERCF_ACCOUNT_ID (optional, for account-owned API tokens)
  * - IGNITERCF_PURGE_ON_CLEAR_ALL
  * - IGNITERCF_AUTO_PURGE_ON_SAVE
  * - IGNITERCF_ENABLE_MIDDLEWARE
@@ -35,7 +38,7 @@ use TYPO3\CMS\Core\Site\Entity\Site;
  * - IGNITERCF_LOG_LEVEL (all, errors_only, none)
  * - IGNITERCF_LOG_RETENTION_DAYS
  */
-final class ConfigurationService
+class ConfigurationService
 {
     private const EXTENSION_KEY = 'ignitercf';
 
@@ -44,12 +47,15 @@ final class ConfigurationService
      */
     private const ENV_MAPPING = [
         'enabled' => 'IGNITERCF_ENABLED',
+        'allowInDevelopment' => 'IGNITERCF_ALLOW_IN_DEVELOPMENT',
         'purgeOnClearAll' => 'IGNITERCF_PURGE_ON_CLEAR_ALL',
         'autoPurgeOnSave' => 'IGNITERCF_AUTO_PURGE_ON_SAVE',
         'enableMiddleware' => 'IGNITERCF_ENABLE_MIDDLEWARE',
         'debug' => 'IGNITERCF_DEBUG',
         'logLevel' => 'IGNITERCF_LOG_LEVEL',
         'logRetentionDays' => 'IGNITERCF_LOG_RETENTION_DAYS',
+        'httpTimeout' => 'IGNITERCF_HTTP_TIMEOUT',
+        'httpRetries' => 'IGNITERCF_HTTP_RETRIES',
         'errorNotificationEmails' => 'IGNITERCF_ERROR_NOTIFICATION_EMAILS',
         'errorNotificationSenderEmail' => 'IGNITERCF_ERROR_NOTIFICATION_SENDER_EMAIL',
         'errorNotificationSenderName' => 'IGNITERCF_ERROR_NOTIFICATION_SENDER_NAME',
@@ -60,12 +66,15 @@ final class ConfigurationService
      */
     private const DEFAULTS = [
         'enabled' => true,
+        'allowInDevelopment' => false,
         'purgeOnClearAll' => true,
         'autoPurgeOnSave' => true,
         'enableMiddleware' => true,
         'debug' => false,
         'logLevel' => 'errors_only',
         'logRetentionDays' => 30,
+        'httpTimeout' => 10,
+        'httpRetries' => 2,
         'errorNotificationEmails' => '',
         'errorNotificationSenderEmail' => '',
         'errorNotificationSenderName' => 'IgniterCF',
@@ -93,7 +102,22 @@ final class ConfigurationService
      */
     public function isEnabled(): bool
     {
+        if ($this->isBlockedByDevelopmentContext()) {
+            return false;
+        }
+
         return (bool)$this->get('enabled');
+    }
+
+    /**
+     * True when the TYPO3 Development context is active and purging there was not explicitly allowed.
+     *
+     * Without this guard a local/DDEV instance that shares the live Cloudflare credentials would
+     * purge the production zone on every save or "Clear all caches".
+     */
+    public function isBlockedByDevelopmentContext(): bool
+    {
+        return Environment::getContext()->isDevelopment() && !(bool)$this->get('allowInDevelopment');
     }
 
     /**
@@ -181,6 +205,26 @@ final class ConfigurationService
     public function shouldLogErrors(): bool
     {
         return in_array($this->getLogLevel(), [self::LOG_LEVEL_ALL, self::LOG_LEVEL_ERRORS_ONLY], true);
+    }
+
+    // =========================================================================
+    // HTTP Settings (Cloudflare API)
+    // =========================================================================
+
+    /**
+     * Total timeout in seconds for one Cloudflare API request
+     */
+    public function getHttpTimeout(): int
+    {
+        return max(1, (int)$this->get('httpTimeout'));
+    }
+
+    /**
+     * How often a request is repeated after a transient failure (HTTP 429, 5xx, network error)
+     */
+    public function getHttpRetries(): int
+    {
+        return min(5, max(0, (int)$this->get('httpRetries')));
     }
 
     // =========================================================================
@@ -357,6 +401,13 @@ final class ConfigurationService
      */
     public function validateSiteConfiguration(Site $site): void
     {
+        if ($this->isBlockedByDevelopmentContext()) {
+            throw new CloudflareException(
+                'Cloudflare purging is disabled in the Development context. '
+                . 'Set allowInDevelopment (or IGNITERCF_ALLOW_IN_DEVELOPMENT=1) to override.'
+            );
+        }
+
         if (!$this->isEnabled()) {
             throw new CloudflareException('Cloudflare integration is globally disabled');
         }
@@ -448,13 +499,37 @@ final class ConfigurationService
         $result['siteIdentifier'] = $site->getIdentifier();
         $result['zoneId'] = $this->getZoneIdForSite($site);
 
-        // Mask API token for security
-        $token = $this->getApiTokenForSite($site);
-        $result['apiToken'] = !empty($token) ? substr($token, 0, 8) . '***' : '';
+        // Never expose any part of the token
+        $result['apiToken'] = self::maskToken($this->getApiTokenForSite($site));
         $result['siteEnabled'] = $this->isSiteEnabled($site);
         $result['siteConfigured'] = $this->isSiteConfigured($site);
 
         return $result;
+    }
+
+    /**
+     * Mask an API token for display purposes. No characters of the token are revealed.
+     */
+    public static function maskToken(string $token): string
+    {
+        return $token === '' ? '' : '***';
+    }
+
+    /**
+     * Get the optional Cloudflare account ID (needed to verify account-owned API tokens)
+     *
+     * Fallback chain: IGNITERCF_ACCOUNT_ID, then site config.yaml cloudflare.accountId
+     */
+    public function getAccountIdForSite(Site $site): string
+    {
+        $accountId = getenv('IGNITERCF_ACCOUNT_ID');
+        if ($accountId !== false && $accountId !== '') {
+            return $accountId;
+        }
+
+        $cloudflareConfig = $site->getConfiguration()['cloudflare'] ?? [];
+
+        return (string)($cloudflareConfig['accountId'] ?? '');
     }
 
     /**
@@ -483,12 +558,12 @@ final class ConfigurationService
     private function castValue(string $key, string $value): mixed
     {
         // Boolean values
-        if (in_array($key, ['enabled', 'purgeOnClearAll', 'autoPurgeOnSave', 'enableMiddleware', 'debug'], true)) {
+        if (in_array($key, ['enabled', 'allowInDevelopment', 'purgeOnClearAll', 'autoPurgeOnSave', 'enableMiddleware', 'debug'], true)) {
             return in_array(strtolower($value), ['1', 'true', 'yes', 'on'], true);
         }
 
         // Integer values
-        if ($key === 'logRetentionDays') {
+        if (in_array($key, ['logRetentionDays', 'httpTimeout', 'httpRetries'], true)) {
             return (int)$value;
         }
 

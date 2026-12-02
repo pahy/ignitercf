@@ -13,7 +13,7 @@ use Psr\Log\LoggerAwareTrait;
 /**
  * Central orchestration service for Cloudflare cache clearing
  */
-final class CacheClearService implements LoggerAwareInterface
+class CacheClearService implements LoggerAwareInterface
 {
     use LoggerAwareTrait;
 

@@ -14,7 +14,7 @@ use TYPO3\CMS\Core\Core\Environment;
  * Log file: var/log/typo3_ignitercf_cloudflare.log
  * Format: JSON per line (JSONL) for easy parsing
  */
-final class CloudflareLogService implements LoggerAwareInterface
+class CloudflareLogService implements LoggerAwareInterface
 {
     use LoggerAwareTrait;
 
@@ -100,43 +100,33 @@ final class CloudflareLogService implements LoggerAwareInterface
     /**
      * Get recent log entries
      *
+     * Streams the file and keeps only the last $limit valid entries in memory.
+     *
      * @param int $limit Maximum number of entries to return
      * @return array<int, array<string, mixed>> Log entries (newest first)
      */
     public function getRecentEntries(int $limit = 20): array
     {
-        $logFile = $this->getLogFilePath();
-
-        if (!file_exists($logFile)) {
+        if ($limit <= 0) {
             return [];
         }
 
-        $entries = [];
-        $lines = file($logFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-
-        if ($lines === false) {
-            return [];
-        }
-
-        // Read from end (newest entries last in file)
-        $lines = array_reverse($lines);
-
-        foreach ($lines as $line) {
-            if (count($entries) >= $limit) {
-                break;
-            }
-
-            $entry = json_decode($line, true);
-            if (is_array($entry)) {
-                $entries[] = $entry;
+        $recent = [];
+        foreach ($this->readEntries() as $entry) {
+            $recent[] = $entry;
+            if (count($recent) > $limit) {
+                array_shift($recent);
             }
         }
 
-        return $entries;
+        return array_reverse($recent);
     }
 
     /**
      * Delete log entries older than the specified number of days
+     *
+     * Rewrites the file while holding an exclusive lock, so concurrent appends (which also lock)
+     * are neither lost nor interleaved. Malformed lines are kept.
      *
      * @param int $retentionDays Days to keep (0 = keep all)
      * @return int Number of entries deleted
@@ -148,44 +138,60 @@ final class CloudflareLogService implements LoggerAwareInterface
         }
 
         $logFile = $this->getLogFilePath();
-
         if (!file_exists($logFile)) {
             return 0;
         }
 
-        $cutoffDate = new \DateTimeImmutable("-{$retentionDays} days");
-        $cutoffTimestamp = $cutoffDate->format('c');
+        $cutoff = (new \DateTimeImmutable("-{$retentionDays} days"))->getTimestamp();
 
-        $lines = file($logFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-
-        if ($lines === false) {
+        $handle = fopen($logFile, 'c+');
+        if ($handle === false) {
+            $this->logger?->error('IgniterCF: Could not open log file for cleanup', ['path' => $logFile]);
             return 0;
         }
 
-        $keptLines = [];
-        $deletedCount = 0;
-
-        foreach ($lines as $line) {
-            $entry = json_decode($line, true);
-
-            if (!is_array($entry) || !isset($entry['timestamp'])) {
-                // Keep malformed lines
-                $keptLines[] = $line;
-                continue;
+        try {
+            if (!flock($handle, LOCK_EX)) {
+                $this->logger?->error('IgniterCF: Could not lock log file for cleanup', ['path' => $logFile]);
+                return 0;
             }
 
-            if ($entry['timestamp'] >= $cutoffTimestamp) {
-                $keptLines[] = $line;
-            } else {
-                $deletedCount++;
+            $kept = fopen('php://temp', 'w+');
+            if ($kept === false) {
+                return 0;
             }
-        }
 
-        if ($deletedCount > 0) {
-            file_put_contents($logFile, implode("\n", $keptLines) . "\n", LOCK_EX);
-        }
+            $deleted = 0;
+            while (($line = fgets($handle)) !== false) {
+                $line = rtrim($line, "\r\n");
+                if ($line === '') {
+                    continue;
+                }
 
-        return $deletedCount;
+                $entry = json_decode($line, true);
+                $time = is_array($entry) && isset($entry['timestamp']) ? strtotime((string)$entry['timestamp']) : false;
+
+                if ($time !== false && $time < $cutoff) {
+                    $deleted++;
+                    continue;
+                }
+                fwrite($kept, $line . "\n");
+            }
+
+            if ($deleted > 0) {
+                rewind($kept);
+                ftruncate($handle, 0);
+                rewind($handle);
+                stream_copy_to_stream($kept, $handle);
+                fflush($handle);
+            }
+            fclose($kept);
+            flock($handle, LOCK_UN);
+
+            return $deleted;
+        } finally {
+            fclose($handle);
+        }
     }
 
     /**
@@ -196,40 +202,16 @@ final class CloudflareLogService implements LoggerAwareInterface
      */
     public function getStatistics(int $days = 7): array
     {
-        $cutoffDate = new \DateTimeImmutable("-{$days} days");
-        $cutoffTimestamp = $cutoffDate->format('c');
+        $cutoff = (new \DateTimeImmutable("-{$days} days"))->getTimestamp();
+        $stats = ['total' => 0, 'success' => 0, 'errors' => 0];
 
-        $logFile = $this->getLogFilePath();
-
-        $stats = [
-            'total' => 0,
-            'success' => 0,
-            'errors' => 0,
-        ];
-
-        if (!file_exists($logFile)) {
-            return $stats;
-        }
-
-        $lines = file($logFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-
-        if ($lines === false) {
-            return $stats;
-        }
-
-        foreach ($lines as $line) {
-            $entry = json_decode($line, true);
-
-            if (!is_array($entry) || !isset($entry['timestamp'])) {
-                continue;
-            }
-
-            if ($entry['timestamp'] < $cutoffTimestamp) {
+        foreach ($this->readEntries() as $entry) {
+            $time = isset($entry['timestamp']) ? strtotime((string)$entry['timestamp']) : false;
+            if ($time === false || $time < $cutoff) {
                 continue;
             }
 
             $stats['total']++;
-
             if ($entry['success'] ?? false) {
                 $stats['success']++;
             } else {
@@ -238,6 +220,36 @@ final class CloudflareLogService implements LoggerAwareInterface
         }
 
         return $stats;
+    }
+
+    /**
+     * Stream all valid JSON entries of the log file (oldest first) without loading it into memory
+     *
+     * @return \Generator<int, array<string, mixed>>
+     */
+    private function readEntries(): \Generator
+    {
+        $logFile = $this->getLogFilePath();
+        if (!is_file($logFile)) {
+            return;
+        }
+
+        $handle = fopen($logFile, 'r');
+        if ($handle === false) {
+            $this->logger?->error('IgniterCF: Could not open log file', ['path' => $logFile]);
+            return;
+        }
+
+        try {
+            while (($line = fgets($handle)) !== false) {
+                $entry = json_decode(trim($line), true);
+                if (is_array($entry)) {
+                    yield $entry;
+                }
+            }
+        } finally {
+            fclose($handle);
+        }
     }
 
     /**

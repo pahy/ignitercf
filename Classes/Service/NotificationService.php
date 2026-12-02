@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Pahy\Ignitercf\Service;
 
+use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Messaging\FlashMessage;
 use TYPO3\CMS\Core\Messaging\FlashMessageQueue;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
@@ -12,11 +16,14 @@ use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 /**
  * Service for displaying backend notifications (toast messages)
  */
-final class NotificationService
+class NotificationService implements LoggerAwareInterface
 {
+    use LoggerAwareTrait;
+
     public function __construct(
         private readonly FlashMessageService $flashMessageService,
-        private readonly ConfigurationService $configurationService
+        private readonly ConfigurationService $configurationService,
+        private readonly TranslationService $translationService
     ) {}
 
     /**
@@ -31,10 +38,10 @@ final class NotificationService
             return;
         }
 
-        $title = 'Cloudflare Cache';
+        $title = $this->translationService->translate('notification.title');
         $message = $urlCount === 1
-            ? 'Cache für 1 URL erfolgreich gelöscht'
-            : sprintf('Cache für %d URLs erfolgreich gelöscht', $urlCount);
+            ? $this->translationService->translate('notification.purgedOne')
+            : $this->translationService->translate('notification.purgedMany', [$urlCount]);
 
         if ($siteIdentifier !== '') {
             $message .= sprintf(' (%s)', $siteIdentifier);
@@ -55,8 +62,8 @@ final class NotificationService
             return;
         }
 
-        $title = 'Cloudflare Cache Fehler';
-        $message = 'Cache-Löschung fehlgeschlagen';
+        $title = $this->translationService->translate('notification.errorTitle');
+        $message = $this->translationService->translate('notification.purgeFailed');
 
         if ($siteIdentifier !== '') {
             $message .= sprintf(' (%s)', $siteIdentifier);
@@ -117,8 +124,9 @@ final class NotificationService
                 FlashMessageQueue::NOTIFICATION_QUEUE
             );
             $queue->enqueue($flashMessage);
-        } catch (\Exception) {
-            // Silently ignore notification errors
+        } catch (\Exception $e) {
+            // A failed toast must never break a save; the purge result itself is already logged.
+            $this->logger?->warning('IgniterCF: Could not enqueue backend notification', ['error' => $e->getMessage()]);
         }
     }
 
@@ -129,8 +137,10 @@ final class NotificationService
     {
         // Always show notifications in backend context
         // Could be extended with a configuration option
-        return defined('TYPO3_MODE') && TYPO3_MODE === 'BE'
-            || defined('TYPO3') && ($GLOBALS['TYPO3_REQUEST'] ?? null)?->getAttribute('applicationType') === 2;
+        $request = $GLOBALS['TYPO3_REQUEST'] ?? null;
+
+        return $request instanceof ServerRequestInterface
+            && ApplicationType::fromRequest($request)->isBackend();
     }
 
     /**

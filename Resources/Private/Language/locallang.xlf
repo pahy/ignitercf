@@ -605,6 +605,23 @@
             <trans-unit id="ajax.testConnection.testingConnection">
                 <source>Testing connection...</source>
             </trans-unit>
+            <!-- AJAX / purge feedback -->
+            <trans-unit id="ajax.invalidPageId"><source>Invalid page ID</source></trans-unit>
+            <trans-unit id="ajax.pageCleared"><source>Cloudflare cache cleared for page %d</source></trans-unit>
+            <trans-unit id="ajax.allCleared"><source>Cloudflare cache cleared for all zones</source></trans-unit>
+            <trans-unit id="ajax.nothingPurged"><source>Nothing was purged: no site has a complete Cloudflare configuration, or the page has no public URL.</source></trans-unit>
+            <trans-unit id="ajax.disabledInDevelopment"><source>Purging is disabled in the Development context (setting "allowInDevelopment").</source></trans-unit>
+            <trans-unit id="ajax.purgeFailed"><source>Cloudflare purge failed: %s</source></trans-unit>
+            <trans-unit id="ajax.error"><source>Error: %s</source></trans-unit>
+            <trans-unit id="ajax.siteRequired"><source>Site identifier is required</source></trans-unit>
+            <trans-unit id="ajax.siteNotFound"><source>Site "%s" not found</source></trans-unit>
+            <trans-unit id="ajax.connectionFailed"><source>Connection test failed: %s</source></trans-unit>
+            <trans-unit id="notification.title"><source>Cloudflare Cache</source></trans-unit>
+            <trans-unit id="notification.errorTitle"><source>Cloudflare Cache Error</source></trans-unit>
+            <trans-unit id="notification.purgedOne"><source>Cache cleared for 1 URL</source></trans-unit>
+            <trans-unit id="notification.purgedMany"><source>Cache cleared for %d URLs</source></trans-unit>
+            <trans-unit id="notification.purgeFailed"><source>Cache purge failed</source></trans-unit>
+
         </body>
     </file>
 </xliff>

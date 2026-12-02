@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pahy\Ignitercf\Task;
 
+use Pahy\Ignitercf\Exception\CloudflareException;
 use Pahy\Ignitercf\Service\CacheClearService;
 use Pahy\Ignitercf\Service\ConfigurationService;
 use Pahy\Ignitercf\Service\EmailNotificationService;
@@ -59,6 +60,16 @@ class PurgePageTask extends AbstractTask implements LoggerAwareInterface
                 $this->logger?->info('IgniterCF: Scheduler task - page purged (all languages)', [
                     'pageUid' => $this->pageUid,
                     'urlCount' => $result->urlCount,
+                ]);
+            }
+
+            if ($result->hasErrors()) {
+                throw new CloudflareException('Purge failed: ' . implode('; ', $result->errors));
+            }
+
+            if ($result->isEmpty()) {
+                $this->logger?->warning('IgniterCF: Scheduler task - nothing to purge for page', [
+                    'pageUid' => $this->pageUid,
                 ]);
             }
 

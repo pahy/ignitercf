@@ -416,6 +416,23 @@
                 <source>Testing...</source>
                 <target>Teste...</target>
             </trans-unit>
+            <!-- AJAX / purge feedback -->
+            <trans-unit id="ajax.invalidPageId"><source>Invalid page ID</source><target>Ungültige Seiten-ID</target></trans-unit>
+            <trans-unit id="ajax.pageCleared"><source>Cloudflare cache cleared for page %d</source><target>Cloudflare-Cache für Seite %d geleert</target></trans-unit>
+            <trans-unit id="ajax.allCleared"><source>Cloudflare cache cleared for all zones</source><target>Cloudflare-Cache für alle Zonen geleert</target></trans-unit>
+            <trans-unit id="ajax.nothingPurged"><source>Nothing was purged: no site has a complete Cloudflare configuration, or the page has no public URL.</source><target>Nichts geleert: Keine Site hat eine vollständige Cloudflare-Konfiguration oder die Seite hat keine öffentliche URL.</target></trans-unit>
+            <trans-unit id="ajax.disabledInDevelopment"><source>Purging is disabled in the Development context (setting "allowInDevelopment").</source><target>Das Leeren ist im Development-Context deaktiviert (Einstellung „allowInDevelopment“).</target></trans-unit>
+            <trans-unit id="ajax.purgeFailed"><source>Cloudflare purge failed: %s</source><target>Cloudflare-Purge fehlgeschlagen: %s</target></trans-unit>
+            <trans-unit id="ajax.error"><source>Error: %s</source><target>Fehler: %s</target></trans-unit>
+            <trans-unit id="ajax.siteRequired"><source>Site identifier is required</source><target>Site-Identifier erforderlich</target></trans-unit>
+            <trans-unit id="ajax.siteNotFound"><source>Site "%s" not found</source><target>Site „%s“ nicht gefunden</target></trans-unit>
+            <trans-unit id="ajax.connectionFailed"><source>Connection test failed: %s</source><target>Verbindungstest fehlgeschlagen: %s</target></trans-unit>
+            <trans-unit id="notification.title"><source>Cloudflare Cache</source></trans-unit>
+            <trans-unit id="notification.errorTitle"><source>Cloudflare Cache Error</source><target>Cloudflare-Cache-Fehler</target></trans-unit>
+            <trans-unit id="notification.purgedOne"><source>Cache cleared for 1 URL</source><target>Cache für 1 URL erfolgreich gelöscht</target></trans-unit>
+            <trans-unit id="notification.purgedMany"><source>Cache cleared for %d URLs</source><target>Cache für %d URLs erfolgreich gelöscht</target></trans-unit>
+            <trans-unit id="notification.purgeFailed"><source>Cache purge failed</source><target>Cache-Löschung fehlgeschlagen</target></trans-unit>
+
         </body>
     </file>
 </xliff>

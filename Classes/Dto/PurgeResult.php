@@ -123,6 +123,15 @@ final class PurgeResult
     }
 
     /**
+     * Check if nothing happened at all (no URL purged, no error), e.g. because purging is
+     * disabled, no site is configured or all pages were skipped
+     */
+    public function isEmpty(): bool
+    {
+        return $this->urlCount === 0 && $this->errorCount === 0;
+    }
+
+    /**
      * Check if anything was purged
      */
     public function hasPurgedUrls(): bool

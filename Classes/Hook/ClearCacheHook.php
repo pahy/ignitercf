@@ -6,6 +6,7 @@ namespace Pahy\Ignitercf\Hook;
 
 use Pahy\Ignitercf\Service\CacheClearService;
 use Pahy\Ignitercf\Service\ConfigurationService;
+use Pahy\Ignitercf\Service\NotificationService;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
@@ -49,7 +50,13 @@ final class ClearCacheHook implements LoggerAwareInterface
             $this->logger?->info('Clear all caches triggered - purging all Cloudflare zones');
 
             $cacheClearService = GeneralUtility::getContainer()->get(CacheClearService::class);
-            $cacheClearService->clearAllZones();
+            $result = $cacheClearService->clearAllZones();
+
+            if ($result->hasErrors()) {
+                $this->logger?->error('Cloudflare purge all zones reported errors', ['errors' => $result->errors]);
+                $notificationService = GeneralUtility::getContainer()->get(NotificationService::class);
+                $notificationService->notifyPurgeError(implode('; ', $result->errors), $result->siteIdentifier);
+            }
         } catch (\Exception $e) {
             $this->logger?->error('Cloudflare purge all zones failed', [
                 'error' => $e->getMessage(),
