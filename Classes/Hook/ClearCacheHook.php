@@ -36,12 +36,7 @@ final class ClearCacheHook implements LoggerAwareInterface
         }
 
         // Check if purge on clear all is enabled
-        try {
-            $configurationService = GeneralUtility::getContainer()->get(ConfigurationService::class);
-        } catch (\Exception) {
-            // Container not available, skip
-            return;
-        }
+        $configurationService = GeneralUtility::makeInstance(ConfigurationService::class);
         if (!$configurationService->isPurgeOnClearAllEnabled()) {
             return;
         }
@@ -49,12 +44,12 @@ final class ClearCacheHook implements LoggerAwareInterface
         try {
             $this->logger?->info('Clear all caches triggered - purging all Cloudflare zones');
 
-            $cacheClearService = GeneralUtility::getContainer()->get(CacheClearService::class);
+            $cacheClearService = GeneralUtility::makeInstance(CacheClearService::class);
             $result = $cacheClearService->clearAllZones();
 
             if ($result->hasErrors()) {
                 $this->logger?->error('Cloudflare purge all zones reported errors', ['errors' => $result->errors]);
-                $notificationService = GeneralUtility::getContainer()->get(NotificationService::class);
+                $notificationService = GeneralUtility::makeInstance(NotificationService::class);
                 $notificationService->notifyPurgeError(implode('; ', $result->errors), $result->siteIdentifier);
             }
         } catch (\Exception $e) {

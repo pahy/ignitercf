@@ -51,8 +51,8 @@ final class PurgeAllCommand extends Command
         $io = new SymfonyStyle($input, $output);
         $dryRun = (bool)$input->getOption('dry-run');
 
-        if (!$this->configurationService->isEnabled()) {
-            $io->error('IgniterCF is globally disabled.');
+        if (($disabledReason = $this->configurationService->getDisabledReason()) !== null) {
+            $io->error($disabledReason);
             return Command::FAILURE;
         }
 

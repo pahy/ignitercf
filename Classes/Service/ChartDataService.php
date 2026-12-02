@@ -120,7 +120,8 @@ final class ChartDataService implements LoggerAwareInterface
             $diff = $now->getTimestamp() - $generatedAt->getTimestamp();
 
             return (int)floor($diff / 60);
-        } catch (\Exception) {
+        } catch (\Exception $e) {
+            $this->logger?->warning('IgniterCF: Invalid generated_at in chart cache', ['error' => $e->getMessage()]);
             return null;
         }
     }
@@ -191,7 +192,11 @@ final class ChartDataService implements LoggerAwareInterface
 
                 try {
                     $entryDate = (new \DateTimeImmutable($entry['timestamp']))->format('Y-m-d');
-                } catch (\Exception) {
+                } catch (\Exception $e) {
+                    $this->logger?->warning('IgniterCF: Skipping log entry with invalid timestamp', [
+                        'timestamp' => $entry['timestamp'],
+                        'error' => $e->getMessage(),
+                    ]);
                     continue;
                 }
 
@@ -305,7 +310,10 @@ final class ChartDataService implements LoggerAwareInterface
             $maxAge = new \DateTimeImmutable("-{$maxAgeMinutes} minutes");
 
             return $generatedAt < $maxAge;
-        } catch (\Exception) {
+        } catch (\Exception $e) {
+            $this->logger?->warning('IgniterCF: Invalid generated_at in chart cache, regenerating', [
+                'error' => $e->getMessage(),
+            ]);
             return true;
         }
     }

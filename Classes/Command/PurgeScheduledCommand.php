@@ -60,12 +60,8 @@ final class PurgeScheduledCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
 
-        if (!$this->configurationService->isEnabled()) {
-            $io->warning(
-                $this->configurationService->isBlockedByDevelopmentContext()
-                    ? 'Purging is disabled in the Development context (allowInDevelopment).'
-                    : 'IgniterCF is globally disabled.'
-            );
+        if (($disabledReason = $this->configurationService->getDisabledReason()) !== null) {
+            $io->warning($disabledReason);
             return Command::SUCCESS;
         }
 

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Pahy\Ignitercf\Utility;
 
+use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerAwareTrait;
+use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
 
@@ -13,8 +16,10 @@ use TYPO3\CMS\Core\Site\SiteFinder;
  * Note: Cloudflare configuration check (zoneId, apiToken, enabled) is now handled
  * by ConfigurationService. This utility only provides site lookups.
  */
-class SiteConfigurationUtility
+class SiteConfigurationUtility implements LoggerAwareInterface
 {
+    use LoggerAwareTrait;
+
     public function __construct(
         private readonly SiteFinder $siteFinder
     ) {}
@@ -35,8 +40,9 @@ class SiteConfigurationUtility
                 'site' => $site,
                 'pageId' => $pageId,
             ];
-        } catch (\Exception) {
+        } catch (SiteNotFoundException) {
             // No site found - can happen for sys folders
+            $this->logger?->debug('IgniterCF: No site for page', ['page_id' => $pageId]);
         }
 
         return $sites;

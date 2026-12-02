@@ -65,8 +65,8 @@ class TestConnectionTask extends AbstractTask implements LoggerAwareInterface
                 $this->testStatusService = GeneralUtility::getContainer()->get(TestStatusService::class);
             }
 
-            if (!$this->configurationService->isEnabled()) {
-                $this->logger?->info('IgniterCF: Connection test skipped - extension is disabled');
+            if (($disabledReason = $this->configurationService->getDisabledReason()) !== null) {
+                $this->logger?->info('IgniterCF: Connection test skipped - ' . $disabledReason);
                 return true;
             }
 

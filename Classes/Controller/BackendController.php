@@ -9,6 +9,8 @@ use Pahy\Ignitercf\Service\CloudflareLogService;
 use Pahy\Ignitercf\Service\ConfigurationService;
 use Pahy\Ignitercf\Service\TestStatusService;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerAwareTrait;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Template\Components\ButtonBar;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
@@ -26,8 +28,10 @@ use TYPO3\CMS\Backend\Utility\BackendUtility;
  * Backend module controller for IgniterCF administration
  */
 #[AsController]
-final class BackendController extends ActionController
+final class BackendController extends ActionController implements LoggerAwareInterface
 {
+    use LoggerAwareTrait;
+
     private const UC_KEY = 'ignitercf';
     private const DEFAULT_DAYS = 7;
     private const AVAILABLE_DAYS = [7, 14, 30, 90];
@@ -360,9 +364,10 @@ final class BackendController extends ActionController
     {
         try {
             $package = $this->packageManager->getPackage('ignitercf');
-            return $package->getPackageMetaData()->getVersion() ?: '1.1.0';
-        } catch (\Exception) {
-            return '1.1.0';
+            return $package->getPackageMetaData()->getVersion() ?: 'unknown';
+        } catch (\Exception $e) {
+            $this->logger?->warning('IgniterCF: Could not determine extension version', ['error' => $e->getMessage()]);
+            return 'unknown';
         }
     }
 

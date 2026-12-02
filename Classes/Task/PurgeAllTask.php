@@ -26,8 +26,8 @@ class PurgeAllTask extends AbstractTask implements LoggerAwareInterface
             $container = GeneralUtility::getContainer();
             $configurationService = $container->get(ConfigurationService::class);
 
-            if (!$configurationService->isEnabled()) {
-                $this->logger?->warning('IgniterCF: Scheduler task skipped - extension is disabled');
+            if (($disabledReason = $configurationService->getDisabledReason()) !== null) {
+                $this->logger?->warning('IgniterCF: Scheduler task skipped - ' . $disabledReason);
                 return true;
             }
 

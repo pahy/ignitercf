@@ -61,8 +61,8 @@ final class PurgeZoneCommand extends Command
         $siteIdentifier = $input->getOption('site');
         $dryRun = (bool)$input->getOption('dry-run');
 
-        if (!$this->configurationService->isEnabled()) {
-            $io->error('IgniterCF is globally disabled.');
+        if (($disabledReason = $this->configurationService->getDisabledReason()) !== null) {
+            $io->error($disabledReason);
             return Command::FAILURE;
         }
 

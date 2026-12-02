@@ -65,8 +65,8 @@ final class PurgePageCommand extends Command
         $languageId = $input->getOption('language');
         $dryRun = (bool)$input->getOption('dry-run');
 
-        if (!$this->configurationService->isEnabled()) {
-            $io->error('IgniterCF is globally disabled.');
+        if (($disabledReason = $this->configurationService->getDisabledReason()) !== null) {
+            $io->error($disabledReason);
             return Command::FAILURE;
         }
 

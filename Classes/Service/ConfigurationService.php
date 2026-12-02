@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Pahy\Ignitercf\Service;
 
 use Pahy\Ignitercf\Exception\CloudflareException;
+use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerAwareTrait;
+use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationExtensionNotConfiguredException;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Site\Entity\Site;
@@ -38,8 +41,10 @@ use TYPO3\CMS\Core\Site\Entity\Site;
  * - IGNITERCF_LOG_LEVEL (all, errors_only, none)
  * - IGNITERCF_LOG_RETENTION_DAYS
  */
-class ConfigurationService
+class ConfigurationService implements LoggerAwareInterface
 {
+    use LoggerAwareTrait;
+
     private const EXTENSION_KEY = 'ignitercf';
 
     /**
@@ -107,6 +112,25 @@ class ConfigurationService
         }
 
         return (bool)$this->get('enabled');
+    }
+
+    /**
+     * Why purging is switched off globally, or null if it is active
+     *
+     * Used for messages in commands, tasks and the backend, so the user sees the real reason.
+     */
+    public function getDisabledReason(): ?string
+    {
+        if ($this->isBlockedByDevelopmentContext()) {
+            return 'Purging is disabled in the Development context. '
+                . 'Set allowInDevelopment (or IGNITERCF_ALLOW_IN_DEVELOPMENT=1) to override.';
+        }
+
+        if (!(bool)$this->get('enabled')) {
+            return 'IgniterCF is globally disabled (setting "enabled").';
+        }
+
+        return null;
     }
 
     /**
@@ -543,7 +567,14 @@ class ConfigurationService
 
         try {
             $this->configuration = $this->extensionConfiguration->get(self::EXTENSION_KEY);
-        } catch (\Exception) {
+        } catch (ExtensionConfigurationExtensionNotConfiguredException) {
+            // Nothing saved yet: the defaults apply
+            $this->configuration = [];
+        } catch (\Throwable $e) {
+            // Broken configuration must not take the site down, but it must not go unnoticed either
+            $this->logger?->error('IgniterCF: Extension configuration could not be read, using defaults', [
+                'error' => $e->getMessage(),
+            ]);
             $this->configuration = [];
         }
 
