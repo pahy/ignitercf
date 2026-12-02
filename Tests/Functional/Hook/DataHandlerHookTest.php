@@ -24,7 +24,7 @@ final class DataHandlerHookTest extends FunctionalTestCase
 {
     protected array $testExtensionsToLoad = [__DIR__ . '/../../..'];
 
-    protected array $coreExtensionsToLoad = ['backend', 'frontend', 'extbase', 'fluid'];
+    protected array $coreExtensionsToLoad = ['backend', 'frontend', 'extbase', 'fluid', 'install'];
 
     /** @var list<array{method: string, uri: string, body: array}> */
     private array $requests = [];

@@ -13,7 +13,7 @@ use TYPO3\CMS\Core\Site\SiteFinder;
  * Service for generating and reading pre-computed chart data
  *
  * Chart data is stored in var/cache/ignitercf/chart-data.json
- * and generated via CLI command or scheduler task for performance.
+ * and generated via CLI command (also schedulable) for performance.
  */
 final class ChartDataService implements LoggerAwareInterface
 {

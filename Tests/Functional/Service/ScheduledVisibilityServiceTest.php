@@ -12,7 +12,7 @@ final class ScheduledVisibilityServiceTest extends FunctionalTestCase
 {
     protected array $testExtensionsToLoad = [__DIR__ . '/../../..'];
 
-    protected array $coreExtensionsToLoad = ['backend', 'frontend', 'extbase', 'fluid'];
+    protected array $coreExtensionsToLoad = ['backend', 'frontend', 'extbase', 'fluid', 'install'];
 
     #[Test]
     public function findsPagesWhoseStartOrEndTimeLiesInTheWindow(): void

@@ -7,22 +7,16 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 use Symfony\Component\DependencyInjection\Reference;
 use TYPO3\CMS\Dashboard\Widgets\BarChartWidget;
 use TYPO3\CMS\Dashboard\Widgets\WidgetInterface;
-use TYPO3\CMS\Scheduler\Task\AbstractTask;
 
 /**
  * Services that depend on optional packages.
  *
- * EXT:scheduler and EXT:dashboard are only suggested, not required. Registering their classes
- * unconditionally would break the container build of every project that does not install them.
+ * EXT:dashboard is only suggested, not required. Registering its classes
+ * unconditionally would break the container build of every project that does not install it.
  */
 return static function (ContainerConfigurator $container, ContainerBuilder $containerBuilder): void {
     $services = $container->services();
     $services->defaults()->autowire()->autoconfigure()->private();
-
-    if (class_exists(AbstractTask::class)) {
-        // Tasks and their additional field providers are instantiated by the Scheduler: they must be public
-        $services->load('Pahy\\Ignitercf\\Task\\', '../Classes/Task/*')->public();
-    }
 
     if (interface_exists(WidgetInterface::class)) {
         $services->load('Pahy\\Ignitercf\\Widgets\\', '../Classes/Widgets/*');

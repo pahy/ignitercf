@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-02
+
+### Removed (breaking)
+- **The IgniterCF Scheduler task classes** (`PurgeAllTask`, `PurgeZoneTask`, `PurgePageTask`,
+  `PurgeOldLogsTask`, `GenerateChartDataTask`, `TestConnectionTask`) and their additional-field providers.
+  Use the console commands through "Execute console commands" instead. The upgrade wizard
+  `ignitercfMigrateSchedulerTasks` converts existing task records and keeps schedule, group and parameters.
+- **E-mail error notification** and the settings `errorNotificationEmails`, `errorNotificationSenderEmail`,
+  `errorNotificationSenderName` (and their `IGNITERCF_ERROR_NOTIFICATION_*` variables). A failed command
+  shows up in the Scheduler module and in the log.
+
+### Added
+- `ignitercf:logs:purge` (replaces `PurgeOldLogsTask`).
+- Upgrade wizard `ignitercfMigrateSchedulerTasks`, with functional tests.
+
+### Changed
+- EXT:install is a requirement (upgrade wizard). EXT:scheduler is only needed to schedule the commands.
+
 ## [1.5.1] - 2026-12-02
 
 ### Fixed

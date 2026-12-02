@@ -61,9 +61,6 @@ class ConfigurationService implements LoggerAwareInterface
         'logRetentionDays' => 'IGNITERCF_LOG_RETENTION_DAYS',
         'httpTimeout' => 'IGNITERCF_HTTP_TIMEOUT',
         'httpRetries' => 'IGNITERCF_HTTP_RETRIES',
-        'errorNotificationEmails' => 'IGNITERCF_ERROR_NOTIFICATION_EMAILS',
-        'errorNotificationSenderEmail' => 'IGNITERCF_ERROR_NOTIFICATION_SENDER_EMAIL',
-        'errorNotificationSenderName' => 'IGNITERCF_ERROR_NOTIFICATION_SENDER_NAME',
     ];
 
     /**
@@ -80,9 +77,6 @@ class ConfigurationService implements LoggerAwareInterface
         'logRetentionDays' => 30,
         'httpTimeout' => 10,
         'httpRetries' => 2,
-        'errorNotificationEmails' => '',
-        'errorNotificationSenderEmail' => '',
-        'errorNotificationSenderName' => 'IgniterCF',
     ];
 
     /**
@@ -249,70 +243,6 @@ class ConfigurationService implements LoggerAwareInterface
     public function getHttpRetries(): int
     {
         return min(5, max(0, (int)$this->get('httpRetries')));
-    }
-
-    // =========================================================================
-    // Email Notification Settings
-    // =========================================================================
-
-    /**
-     * Check if error email notifications are enabled
-     */
-    public function isErrorNotificationEnabled(): bool
-    {
-        return !empty($this->getErrorNotificationEmails());
-    }
-
-    /**
-     * Get email addresses for error notifications
-     *
-     * @return array<string> List of email addresses
-     */
-    public function getErrorNotificationEmails(): array
-    {
-        $emails = (string)$this->get('errorNotificationEmails');
-
-        if (empty($emails)) {
-            return [];
-        }
-
-        // Split by comma, trim whitespace, filter empty values
-        $emailList = array_map('trim', explode(',', $emails));
-        $emailList = array_filter($emailList, static fn($email) => !empty($email) && filter_var($email, FILTER_VALIDATE_EMAIL));
-
-        return array_values($emailList);
-    }
-
-    /**
-     * Get sender email for error notifications
-     *
-     * Falls back to TYPO3 system email if not configured
-     */
-    public function getErrorNotificationSenderEmail(): string
-    {
-        $email = (string)$this->get('errorNotificationSenderEmail');
-
-        if (!empty($email)) {
-            return $email;
-        }
-
-        // Fallback to TYPO3 system email
-        return $GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailFromAddress'] ?? 'noreply@example.com';
-    }
-
-    /**
-     * Get sender name for error notifications
-     */
-    public function getErrorNotificationSenderName(): string
-    {
-        $name = (string)$this->get('errorNotificationSenderName');
-
-        if (!empty($name)) {
-            return $name;
-        }
-
-        // Fallback to TYPO3 system name or default
-        return $GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailFromName'] ?? 'IgniterCF';
     }
 
     // =========================================================================

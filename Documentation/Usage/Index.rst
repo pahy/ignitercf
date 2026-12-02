@@ -104,59 +104,50 @@ Purges the cache for a specific page:
 
 .. _usage-scheduler-tasks:
 
-Scheduler Tasks
-===============
+Scheduler
+=========
 
-IgniterCF provides scheduler tasks for automated or scheduled cache purging.
+All commands can be run from the Scheduler: :guilabel:`System → Scheduler → Add task → Execute console commands`,
+then select the command and fill in its options.
 
-.. _usage-scheduler-setup:
+.. list-table::
+   :header-rows: 1
+   :widths: 30 20 50
 
-Setting Up Tasks
-----------------
+   * - Command
+     - Options
+     - Purpose
+   * - ``ignitercf:purge:all``
+     - -
+     - Purge all configured zones
+   * - ``ignitercf:purge:zone``
+     - ``--site``
+     - Purge one site's zone
+   * - ``ignitercf:purge:page``
+     - ``--page, --language``
+     - Purge one page (language -1 / omitted = all)
+   * - ``ignitercf:purge:scheduled``
+     - ``--since``
+     - Purge pages whose start/end time was reached (every 5 minutes)
+   * - ``ignitercf:chart:generate``
+     - ``--days``
+     - Pre-compute the dashboard/module statistics
+   * - ``ignitercf:test:connection``
+     - ``site``
+     - Verify token and zone
+   * - ``ignitercf:logs:purge``
+     - -
+     - Delete log entries older than logRetentionDays
 
-1. Go to :guilabel:`System → Scheduler`
-2. Click :guilabel:`Add task`
-3. Select one of the IgniterCF tasks:
+.. _usage-scheduler-upgrade:
 
-   *  **IgniterCF: Purge All Zones** - Purges all configured zones
-   *  **IgniterCF: Purge Zone** - Purges a specific zone (select site)
-   *  **IgniterCF: Purge Page** - Purges a specific page (enter page UID)
+Upgrading from 1.x
+------------------
 
-4. Configure frequency (e.g., daily, hourly)
-5. Save
+Version 2.0 removed the IgniterCF Scheduler tasks and the e-mail error notification. Run the upgrade wizard
+``ignitercfMigrateSchedulerTasks`` (:guilabel:`Admin Tools → Upgrade → Upgrade Wizard`) to convert existing
+task records; schedule, group and parameters are kept.
 
-.. _usage-scheduler-purge-all:
-
-Purge All Zones Task
---------------------
-
-Purges the entire Cloudflare cache for all configured zones.
-
-*  **Use case:** Nightly full cache refresh
-*  **Configuration:** No additional fields required
-
-.. _usage-scheduler-purge-zone:
-
-Purge Zone Task
----------------
-
-Purges the cache for a specific zone.
-
-*  **Use case:** Scheduled purge for specific site
-*  **Configuration:** Select the site from dropdown
-
-.. _usage-scheduler-purge-page:
-
-Purge Page Task
----------------
-
-Purges the cache for a specific page.
-
-*  **Use case:** Regular purge of frequently updated pages
-*  **Configuration:**
-
-   *  **Page UID:** The page to purge (required)
-   *  **Language UID:** Specific language or -1 for all languages
 
 .. _usage-testing:
 

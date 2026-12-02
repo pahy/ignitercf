@@ -6,9 +6,8 @@ services:
 
   Pahy\Ignitercf\:
     resource: '../Classes/*'
-    # Need optional packages (EXT:scheduler, EXT:dashboard): registered in Services.php if present
+    # Needs the optional EXT:dashboard: registered in Services.php if present
     exclude:
-      - '../Classes/Task'
       - '../Classes/Widgets'
 
   # AJAX Controller (must be public for route dispatcher)
@@ -30,9 +29,6 @@ services:
     public: true
 
   Pahy\Ignitercf\Service\NotificationService:
-    public: true
-
-  Pahy\Ignitercf\Service\EmailNotificationService:
     public: true
 
   Pahy\Ignitercf\Service\ChartDataService:

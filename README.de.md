@@ -241,7 +241,7 @@ Log: `var/log/typo3_ignitercf_*.log`
 - Cache-Dropdown Eintrag
 - Context-Menu im Seitenbaum
 - CLI Commands für automatisierte Purges
-- Scheduler Tasks für geplante Purges
+- Console-Commands, die im Scheduler laufen
 - Verbindungstest (Token + Zone-Verifizierung)
 - Backend-Modul mit Statistiken und Konfigurations-Status
 - Middleware verhindert CF-Caching für BE-User
@@ -307,28 +307,29 @@ Ausgabe zeigt:
 
 ---
 
-## Scheduler Tasks
+## Scheduler
 
-IgniterCF bietet Scheduler Tasks für automatisierte oder geplante Cache-Purges.
+Alle Commands laufen im Scheduler: **System → Scheduler → Add task → „Execute console commands (scheduler)“**,
+dann das Command wählen und die Optionen ausfüllen.
 
-### Tasks einrichten
+| Command | Optionen | Zweck |
+|---------|----------|-------|
+| `ignitercf:purge:all` | - | Alle konfigurierten Zones purgen |
+| `ignitercf:purge:zone` | `--site` | Zone einer Site purgen |
+| `ignitercf:purge:page` | `--page`, `--language` | Eine Seite purgen (Sprache -1/leer = alle) |
+| `ignitercf:purge:scheduled` | `--since` | Seiten purgen, deren Start-/Endzeit erreicht wurde (alle 5 Minuten) |
+| `ignitercf:chart:generate` | `--days` | Statistik für Dashboard/Modul vorberechnen |
+| `ignitercf:test:connection` | `site` | Token und Zone prüfen, speist den Status im Modul |
+| `ignitercf:logs:purge` | - | Log-Einträge löschen, die älter als `logRetentionDays` sind |
 
-1. Gehe zu **System → Scheduler**
-2. Klicke **Add task**
-3. Wähle einen IgniterCF Task:
-   - **IgniterCF: Purge All Zones** - Purgt alle konfigurierten Zones
-   - **IgniterCF: Purge Zone** - Purgt eine spezifische Zone (Site auswählen)
-   - **IgniterCF: Purge Page** - Purgt eine spezifische Seite (Page UID eingeben)
-4. Frequenz konfigurieren (z.B. täglich, stündlich)
-5. Speichern
+Ein fehlgeschlagenes Command erscheint im Scheduler-Modul (rote Task) und im Log.
 
-### Task-Konfiguration
+### Upgrade von 1.x
 
-| Task | Felder | Beschreibung |
-|------|--------|--------------|
-| Purge All Zones | - | Purgt alle konfigurierten Zones |
-| Purge Zone | Site | Dropdown zur Site-Auswahl |
-| Purge Page | Page UID, Language UID | Page UID (required), Language UID (-1 = alle) |
+Version 2.0 entfernt die IgniterCF-eigenen Scheduler-Tasks und die E-Mail-Fehlerbenachrichtigung
+(Einstellungen `errorNotification*`). Den Upgrade-Wizard **IgniterCF: Convert Scheduler tasks to console
+commands** ausführen (Admin Tools → Upgrade → Upgrade Wizard oder `vendor/bin/typo3 upgrade:run ignitercfMigrateSchedulerTasks`).
+Bestehende Tasks behalten Zeitplan, Gruppe und Parameter.
 
 ---
 

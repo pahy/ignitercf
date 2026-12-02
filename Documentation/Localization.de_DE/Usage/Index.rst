@@ -98,59 +98,50 @@ Purgt den Cache für eine spezifische Seite:
 
 .. _usage-scheduler-tasks:
 
-Scheduler Tasks
-===============
+Scheduler
+=========
 
-IgniterCF bietet Scheduler Tasks für automatisiertes oder geplantes Cache-Purging.
+Alle Commands laufen im Scheduler: :guilabel:`System → Scheduler → Add task → Execute console commands`,
+dann das Command wählen und die Optionen ausfüllen.
 
-.. _usage-scheduler-setup:
+.. list-table::
+   :header-rows: 1
+   :widths: 30 20 50
 
-Tasks einrichten
-----------------
+   * - Command
+     - Optionen
+     - Zweck
+   * - ``ignitercf:purge:all``
+     - -
+     - Alle konfigurierten Zones purgen
+   * - ``ignitercf:purge:zone``
+     - ``--site``
+     - Zone einer Site purgen
+   * - ``ignitercf:purge:page``
+     - ``--page, --language``
+     - Eine Seite purgen (Sprache -1/leer = alle)
+   * - ``ignitercf:purge:scheduled``
+     - ``--since``
+     - Seiten purgen, deren Start-/Endzeit erreicht wurde (alle 5 Minuten)
+   * - ``ignitercf:chart:generate``
+     - ``--days``
+     - Statistik für Dashboard/Modul vorberechnen
+   * - ``ignitercf:test:connection``
+     - ``site``
+     - Token und Zone prüfen
+   * - ``ignitercf:logs:purge``
+     - -
+     - Log-Einträge löschen, die älter als logRetentionDays sind
 
-1. Gehe zu :guilabel:`System → Scheduler`
-2. Klicke :guilabel:`Add task`
-3. Wähle einen IgniterCF Task:
+.. _usage-scheduler-upgrade:
 
-   *  **IgniterCF: Purge All Zones** - Purgt alle konfigurierten Zones
-   *  **IgniterCF: Purge Zone** - Purgt eine spezifische Zone (Site auswählen)
-   *  **IgniterCF: Purge Page** - Purgt eine spezifische Seite (Page UID eingeben)
-
-4. Frequenz konfigurieren (z.B. täglich, stündlich)
-5. Speichern
-
-.. _usage-scheduler-purge-all:
-
-Purge All Zones Task
---------------------
-
-Purgt den gesamten Cloudflare-Cache für alle konfigurierten Zones.
-
-*  **Anwendungsfall:** Nächtliche vollständige Cache-Aktualisierung
-*  **Konfiguration:** Keine zusätzlichen Felder erforderlich
-
-.. _usage-scheduler-purge-zone:
-
-Purge Zone Task
+Upgrade von 1.x
 ---------------
 
-Purgt den Cache für eine spezifische Zone.
+Version 2.0 entfernt die IgniterCF-Scheduler-Tasks und die E-Mail-Fehlerbenachrichtigung. Den Upgrade-Wizard
+``ignitercfMigrateSchedulerTasks`` (:guilabel:`Admin Tools → Upgrade → Upgrade Wizard`) ausführen; Zeitplan,
+Gruppe und Parameter bestehender Tasks bleiben erhalten.
 
-*  **Anwendungsfall:** Geplanter Purge für eine bestimmte Site
-*  **Konfiguration:** Site aus Dropdown auswählen
-
-.. _usage-scheduler-purge-page:
-
-Purge Page Task
----------------
-
-Purgt den Cache für eine spezifische Seite.
-
-*  **Anwendungsfall:** Regelmäßiger Purge von häufig aktualisierten Seiten
-*  **Konfiguration:**
-
-   *  **Page UID:** Die zu purgende Seite (erforderlich)
-   *  **Language UID:** Spezifische Sprache oder -1 für alle Sprachen
 
 .. _usage-testing:
 
