@@ -9,6 +9,7 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
 use Psr\Http\Message\RequestInterface;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Configuration\SiteConfiguration;
 use TYPO3\CMS\Core\Configuration\SiteWriter;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
@@ -38,13 +39,18 @@ final class DataHandlerHookTest extends FunctionalTestCase
         putenv('IGNITERCF_LOG_LEVEL=none');
 
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages.csv');
-        GeneralUtility::makeInstance(SiteWriter::class)->write('main', [
+        $siteConfiguration = [
             'rootPageId' => 1,
             'base' => 'https://example.com/',
             'languages' => [
                 ['languageId' => 0, 'title' => 'DE', 'locale' => 'de_DE.UTF-8', 'base' => '/'],
             ],
-        ]);
+        ];
+        // TYPO3 13 introduced SiteWriter; TYPO3 12 writes through SiteConfiguration
+        $writer = class_exists(SiteWriter::class)
+            ? GeneralUtility::makeInstance(SiteWriter::class)
+            : GeneralUtility::makeInstance(SiteConfiguration::class);
+        $writer->write('main', $siteConfiguration);
         $this->setUpBackendUser(1);
         $GLOBALS['LANG'] = GeneralUtility::makeInstance(LanguageServiceFactory::class)->create('default');
 
