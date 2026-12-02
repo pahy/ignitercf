@@ -32,6 +32,10 @@ jobs:
           tools: composer:v2
 
       - name: Install dependencies (TYPO3 ${{ matrix.typo3 }})
+        env:
+          # All TYPO3 12.4 releases up to 12.4.45 are flagged by security advisories, which makes
+          # Composer refuse to install them. This is a throw-away test environment, not a deployment.
+          COMPOSER_NO_SECURITY_BLOCKING: '1'
         run: |
           composer require --no-update --dev \
             "typo3/cms-core:${{ matrix.typo3 }}" \
