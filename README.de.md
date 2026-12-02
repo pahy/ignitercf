@@ -88,10 +88,19 @@ Im TYPO3 Backend: **Settings → Extension Configuration → ignitercf**
 | Setting | Default | Beschreibung |
 |---------|---------|--------------|
 | Enable Cloudflare Integration | ✓ | Globaler Kill-Switch |
+| Allow purging in Development context | ✗ | Im TYPO3-Context `Development` wird standardmäßig nichts gepurged. Schützt die Live-Zone vor lokalen/DDEV-Instanzen mit denselben Zugangsdaten. (`IGNITERCF_ALLOW_IN_DEVELOPMENT=1`) |
+| Cloudflare API Timeout | 10 s | Maximale Dauer eines API-Requests (der Purge läuft beim Speichern im Backend) |
+| Cloudflare API Retries | 2 | Wiederholungen bei HTTP 429, 5xx und Netzwerkfehlern (exponentielles Backoff) |
 | Purge on Clear All Caches | ✓ | Bei "Clear all caches" auch CF purgen |
 | Auto-Purge on Content Change | ✓ | Bei Content-Änderungen automatisch purgen |
 | Enable Cache-Control Middleware | ✓ | Verhindert CF-Caching für BE-User |
 | Debug Mode | ✗ | Verbose Logging |
+
+**Account-eigene API-Tokens** werden von Cloudflare über `/accounts/{id}/tokens/verify` geprüft. Dafür
+`IGNITERCF_ACCOUNT_ID` (oder `cloudflare.accountId` in der Site-Config) setzen.
+
+**Zeitgesteuerte Veröffentlichung** (Start-/Endzeit) löst kein Speichern aus. Den Command
+`ignitercf:purge:scheduled` regelmäßig (z. B. alle 5 Minuten) im Scheduler ausführen.
 
 ### 6. Cache leeren
 

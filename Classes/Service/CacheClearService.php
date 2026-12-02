@@ -9,6 +9,7 @@ use Pahy\Ignitercf\Exception\CloudflareException;
 use Pahy\Ignitercf\Utility\SiteConfigurationUtility;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
+use TYPO3\CMS\Core\Site\Entity\Site;
 
 /**
  * Central orchestration service for Cloudflare cache clearing
@@ -33,56 +34,109 @@ class CacheClearService implements LoggerAwareInterface
      */
     public function clearCacheForPages(array $pageIds, array $languageIds): PurgeResult
     {
-        // Check global enabled flag
         if (!$this->configurationService->isEnabled()) {
             return PurgeResult::empty();
         }
 
         $urlsByZone = [];
+        $this->collectPages($urlsByZone, array_fill_keys($pageIds, $languageIds), false);
 
-        foreach ($pageIds as $pageId) {
-            // Get site for this page
-            $siteConfigs = $this->siteConfigurationUtility->getSitesForPage($pageId);
+        return $this->purgeUrlsByZone($urlsByZone);
+    }
 
-            foreach ($siteConfigs as $siteConfig) {
+    /**
+     * Purge everything collected in a queue (pages resolved to URLs now, plus explicit URLs)
+     *
+     * Hidden and deleted pages are included: the change that queued them may be exactly the
+     * hiding or deletion whose old version Cloudflare still holds. The queue is emptied.
+     */
+    public function purgeQueue(PurgeQueue $queue): PurgeResult
+    {
+        if ($queue->isEmpty()) {
+            return PurgeResult::empty();
+        }
+
+        $pages = $queue->getPages();
+        $explicitUrls = $queue->getUrls();
+        $queue->reset();
+
+        if (!$this->configurationService->isEnabled()) {
+            return PurgeResult::empty();
+        }
+
+        $urlsByZone = [];
+        $this->collectPages($urlsByZone, $pages, true);
+
+        foreach ($explicitUrls as $entry) {
+            $this->addUrlToZone($urlsByZone, $entry['site'], $entry['url'], $entry['pageId']);
+        }
+
+        return $this->purgeUrlsByZone($urlsByZone);
+    }
+
+    /**
+     * @param array<string, array{urls: array<string>, page_ids: array<int>, site: Site}> $urlsByZone
+     * @param array<int, array<int>> $languageIdsByPage
+     */
+    private function collectPages(array &$urlsByZone, array $languageIdsByPage, bool $includeInvisible): void
+    {
+        foreach ($languageIdsByPage as $pageId => $languageIds) {
+            foreach ($this->siteConfigurationUtility->getSitesForPage($pageId) as $siteConfig) {
                 $site = $siteConfig['site'];
 
-                // Check if site has valid Cloudflare configuration
                 if (!$this->configurationService->isSiteConfigured($site)) {
                     continue;
                 }
 
-                $zoneId = $this->configurationService->getZoneIdForSite($site);
+                foreach ($this->expandLanguageIds($languageIds, $site) as $languageId) {
+                    $url = $this->urlBuilderService->buildUrl($pageId, $languageId, $site, $includeInvisible);
 
-                foreach ($languageIds as $languageId) {
-                    $url = $this->urlBuilderService->buildUrl($pageId, $languageId, $site);
-
-                    if ($url === null) {
-                        continue;
-                    }
-
-                    if (!isset($urlsByZone[$zoneId])) {
-                        $urlsByZone[$zoneId] = [
-                            'urls' => [],
-                            'page_ids' => [],
-                            'site' => $site,
-                        ];
-                    }
-
-                    // Avoid duplicates
-                    if (!in_array($url, $urlsByZone[$zoneId]['urls'], true)) {
-                        $urlsByZone[$zoneId]['urls'][] = $url;
-                    }
-
-                    // Track page IDs (avoid duplicates)
-                    if (!in_array($pageId, $urlsByZone[$zoneId]['page_ids'], true)) {
-                        $urlsByZone[$zoneId]['page_ids'][] = $pageId;
+                    if ($url !== null) {
+                        $this->addUrlToZone($urlsByZone, $site, $url, $pageId);
                     }
                 }
             }
         }
+    }
 
-        return $this->purgeUrlsByZone($urlsByZone);
+    /**
+     * @param array<string, array{urls: array<string>, page_ids: array<int>, site: Site}> $urlsByZone
+     */
+    private function addUrlToZone(array &$urlsByZone, Site $site, string $url, int $pageId): void
+    {
+        if (!$this->configurationService->isSiteConfigured($site)) {
+            return;
+        }
+
+        $zoneId = $this->configurationService->getZoneIdForSite($site);
+        $urlsByZone[$zoneId] ??= ['urls' => [], 'page_ids' => [], 'site' => $site];
+
+        if (!in_array($url, $urlsByZone[$zoneId]['urls'], true)) {
+            $urlsByZone[$zoneId]['urls'][] = $url;
+        }
+        if ($pageId > 0 && !in_array($pageId, $urlsByZone[$zoneId]['page_ids'], true)) {
+            $urlsByZone[$zoneId]['page_ids'][] = $pageId;
+        }
+    }
+
+    /**
+     * @param array<int> $languageIds
+     * @return array<int>
+     */
+    private function expandLanguageIds(array $languageIds, Site $site): array
+    {
+        if (!in_array(PurgeQueue::ALL_LANGUAGES, $languageIds, true)) {
+            return $languageIds;
+        }
+
+        $expanded = [];
+        foreach ($site->getAllLanguages() as $language) {
+            if ($language->isEnabled()) {
+                $expanded[] = $language->getLanguageId();
+            }
+        }
+
+        return array_values(array_unique([...array_diff($languageIds, [PurgeQueue::ALL_LANGUAGES]), ...$expanded]));
     }
 
     /**

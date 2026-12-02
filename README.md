@@ -88,6 +88,9 @@ In TYPO3 Backend: **Settings > Extension Configuration > ignitercf**
 | Setting | Default | Description |
 |---------|---------|-------------|
 | Enable Cloudflare Integration | Yes | Global kill switch |
+| Allow purging in Development context | No | By default nothing is purged when the TYPO3 context is `Development`. Protects the live zone from local/DDEV instances that share its credentials. (`IGNITERCF_ALLOW_IN_DEVELOPMENT=1`) |
+| Cloudflare API Timeout | 10 s | Max. duration of one API request (a purge runs while saving in the backend) |
+| Cloudflare API Retries | 2 | Retries after HTTP 429, 5xx or network errors (exponential backoff, `Retry-After` honoured) |
 | Purge on Clear All Caches | Yes | Also purge CF on "Clear all caches" |
 | Auto-Purge on Content Change | Yes | Automatically purge on content changes |
 | Enable Cache-Control Middleware | Yes | Prevent CF caching for BE users |
@@ -218,6 +221,10 @@ Log: `var/log/typo3_ignitercf_*.log`
 | Global Settings | Extension Configuration | Backend > Settings |
 | Enable/disable site | Site config.yaml | `cloudflare.enabled: false` |
 
+**Account-owned API tokens:** Cloudflare verifies them via `/accounts/{id}/tokens/verify` instead of
+`/user/tokens/verify`. Set `IGNITERCF_ACCOUNT_ID` (or `cloudflare.accountId` in the site config) so the
+connection test uses the right endpoint.
+
 **Lookup Order (Zone ID & API Token):**
 1. `IGNITERCF_ZONE_{SITE}` / `IGNITERCF_TOKEN_{SITE}` (site-specific)
 2. `IGNITERCF_ZONE_ID` / `IGNITERCF_API_TOKEN` (global fallback)
@@ -227,7 +234,10 @@ Log: `var/log/typo3_ignitercf_*.log`
 
 ## Features
 
-- Auto-purge on content changes (pages, tt_content)
+- Auto-purge on content changes (pages, tt_content), including hiding, deleting, moving, copying and
+  restoring. Also purges the old URL after a slug change and the parent page (menus, page lists).
+  Purging happens once per save, after TYPO3 flushed its own page cache.
+- Exit code and messages reflect the real outcome (AJAX, CLI and Scheduler report Cloudflare errors)
 - Multi-site / multi-zone support
 - "Clear all caches" integration
 - Cache dropdown entry
@@ -276,6 +286,20 @@ vendor/bin/typo3 ignitercf:purge:page --page=123 --language=1
 # With DDEV:
 ddev typo3 ignitercf:purge:page --page=123
 ```
+
+### Purge Scheduled Publications
+
+Pages and content elements with a start or end time change without anyone saving them. Run this command
+from the Scheduler (e.g. every 5 minutes); it purges the pages whose start/end time was reached since the
+previous run:
+
+```bash
+vendor/bin/typo3 ignitercf:purge:scheduled             # window = since the previous run
+vendor/bin/typo3 ignitercf:purge:scheduled --dry-run   # only list the pages
+vendor/bin/typo3 ignitercf:purge:scheduled --since="-1 day"
+```
+
+If a purge fails, the window is not advanced and the next run retries.
 
 ### Test Connection
 

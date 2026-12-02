@@ -18,7 +18,17 @@ services:
   Pahy\Ignitercf\Service\CloudflareApiService:
     public: true
 
-  # Required for DataHandlerHook (uses GeneralUtility::getContainer()->get())
+  # Required by the DataHandler hooks, which are instantiated via GeneralUtility::makeInstance()
+  Pahy\Ignitercf\Service\PurgeQueue:
+    public: true
+
+  Pahy\Ignitercf\Service\UrlBuilderService:
+    public: true
+
+  Pahy\Ignitercf\Utility\SiteConfigurationUtility:
+    public: true
+
+  # Required for DataHandlerHook
   Pahy\Ignitercf\Service\CacheClearService:
     public: true
 
@@ -77,6 +87,11 @@ services:
     tags:
       - name: console.command
         command: 'ignitercf:purge:page'
+
+  Pahy\Ignitercf\Command\PurgeScheduledCommand:
+    tags:
+      - name: console.command
+        command: 'ignitercf:purge:scheduled'
 
   Pahy\Ignitercf\Command\GenerateChartDataCommand:
     tags:

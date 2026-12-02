@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-02
+
+### Safety
+- **Nothing is purged in the TYPO3 `Development` context anymore** unless `allowInDevelopment`
+  (`IGNITERCF_ALLOW_IN_DEVELOPMENT=1`) is set. Before, a local/DDEV instance that shared the live
+  credentials purged the production zone on every save and on "Clear all caches".
+- No part of the API token is shown in diagnostics anymore (previously the first 8 characters).
+
+### Fixed
+- AJAX endpoints (context menu, cache dropdown), `ignitercf:purge:all`, `ignitercf:purge:page`, the
+  Scheduler tasks and the "Clear all caches" hook reported success even when Cloudflare rejected the
+  purge or nothing was purged. They now report the real result (HTTP 502 / exit code 1 / failed task).
+- Stale pages stayed in Cloudflare after hiding, deleting, moving or copying pages or content, after a
+  slug change (old URL) and after changing a page title (menus of the parent page).
+- The purge ran before TYPO3 flushed its own page cache, so Cloudflare could re-fetch the old page.
+  Purging now happens once at the end of a DataHandler run, after the page cache was flushed.
+- 403/404 responses of the zone check were unreachable because Guzzle threw on HTTP errors; they now
+  produce the intended "forbidden" / "not found" results.
+- The middleware also prevents caching for frontend user sessions (`fe_typo_user`).
+- Log cleanup could lose entries written during the rewrite; it now holds a lock. Statistics and the
+  log table no longer load the whole log file into memory.
+
+### Added
+- `ignitercf:purge:scheduled` for pages whose start/end time was reached (run from the Scheduler).
+- Settings `httpTimeout` (default 10 s) and `httpRetries` (default 2) with backoff for HTTP 429/5xx
+  and network errors.
+- `IGNITERCF_ACCOUNT_ID` / `cloudflare.accountId` to verify account-owned API tokens.
+- Backend messages are translatable (English default, German included).
+- PHPUnit unit tests (`composer install && vendor/bin/phpunit -c Build/UnitTests.xml`).
+
+### Notes
+- Purging also covers the parent page of changed pages (menus, lists). This can mean a few more URLs
+  per save than before.
+- Page trees that are deleted or moved purge at most 200 pages; larger trees are logged as a warning.
+
 ## [1.4.1] - 2026-01-22
 
 ### 🔧 Bug Fix - Cloudflare API Integration Improvements

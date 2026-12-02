@@ -12,7 +12,7 @@ use TYPO3\CMS\Core\Site\Entity\Site;
 /**
  * Service to build frontend URLs for pages
  */
-final class UrlBuilderService implements LoggerAwareInterface
+class UrlBuilderService implements LoggerAwareInterface
 {
     use LoggerAwareTrait;
 
@@ -32,12 +32,14 @@ final class UrlBuilderService implements LoggerAwareInterface
      * @param int $pageId The page UID
      * @param int $languageId The language UID
      * @param Site $site The site configuration
+     * @param bool $includeInvisible Also build URLs of hidden or deleted pages. Needed after a change
+     *                               that hides or deletes a page, because Cloudflare may still hold it.
      * @return string|null The URL or null if page should not be purged
      */
-    public function buildUrl(int $pageId, int $languageId, Site $site): ?string
+    public function buildUrl(int $pageId, int $languageId, Site $site, bool $includeInvisible = false): ?string
     {
-        // Validate: Get page record
-        $page = BackendUtility::getRecord('pages', $pageId);
+        // Validate: Get page record (deleted ones only when explicitly requested)
+        $page = BackendUtility::getRecord('pages', $pageId, '*', '', !$includeInvisible);
 
         if ($page === null) {
             return null;
@@ -53,7 +55,7 @@ final class UrlBuilderService implements LoggerAwareInterface
         }
 
         // Check hidden/deleted
-        if ((int)($page['hidden'] ?? 0) === 1 || (int)($page['deleted'] ?? 0) === 1) {
+        if (!$includeInvisible && ((int)($page['hidden'] ?? 0) === 1 || (int)($page['deleted'] ?? 0) === 1)) {
             $this->logger?->debug('Skipping hidden/deleted page', [
                 'page_id' => $pageId,
             ]);

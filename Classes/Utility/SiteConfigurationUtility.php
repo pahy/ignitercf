@@ -13,7 +13,7 @@ use TYPO3\CMS\Core\Site\SiteFinder;
  * Note: Cloudflare configuration check (zoneId, apiToken, enabled) is now handled
  * by ConfigurationService. This utility only provides site lookups.
  */
-final class SiteConfigurationUtility
+class SiteConfigurationUtility
 {
     public function __construct(
         private readonly SiteFinder $siteFinder
