@@ -1,0 +1,12 @@
+"be_users"
+,"uid","pid","username","password","admin"
+,1,0,"admin","$argon2i$v=19$m=65536,t=16,p=1$dummy$dummy",1
+"pages"
+,"uid","pid","title","slug","doktype","sys_language_uid","l10n_parent","hidden","deleted","nav_hide","sorting","is_siteroot"
+,1,0,"Root","/",1,0,0,0,0,0,256,1
+,2,1,"Haus","/haus",1,0,0,0,0,0,256,0
+,3,2,"Geschichte","/haus/geschichte",1,0,0,0,0,0,256,0
+,4,1,"Service","/service",1,0,0,0,0,0,512,0
+"tt_content"
+,"uid","pid","sys_language_uid","header","CType","hidden","deleted"
+,10,2,0,"Willkommen","text",0,0

@@ -11,6 +11,7 @@ use Pahy\Ignitercf\Exception\CloudflareException;
 use Pahy\Ignitercf\Service\CloudflareApiService;
 use Pahy\Ignitercf\Service\CloudflareLogService;
 use Pahy\Ignitercf\Service\ConfigurationService;
+use Pahy\Ignitercf\Service\TranslationService;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use TYPO3\CMS\Core\Http\RequestFactory;
@@ -53,9 +54,21 @@ final class CloudflareApiServiceTest extends UnitTestCase
         $this->subject = new RecordingCloudflareApiService(
             $this->requestFactory,
             $this->configurationService,
-            $this->logService
+            $this->logService,
+            $this->translation()
         );
         $this->site = new Site('main', 1, ['base' => 'https://example.com/', 'languages' => []]);
+    }
+
+    /** Returns the label key (and arguments) instead of a translated text */
+    private function translation(): TranslationService&MockObject
+    {
+        $translation = $this->createMock(TranslationService::class);
+        $translation->method('translate')->willReturnCallback(
+            static fn(string $key, array $args = []): string => $key . ($args ? ':' . implode(',', $args) : '')
+        );
+
+        return $translation;
     }
 
     private static function json(array $data, int $status = 200, array $headers = []): Response
@@ -200,7 +213,12 @@ final class CloudflareApiServiceTest extends UnitTestCase
             ->with('https://api.cloudflare.com/client/v4/accounts/acc42/tokens/verify', 'GET', self::anything())
             ->willReturn(self::json(['success' => true, 'result' => ['status' => 'active']]));
 
-        $subject = new RecordingCloudflareApiService($this->requestFactory, $configurationService, $this->logService);
+        $subject = new RecordingCloudflareApiService(
+            $this->requestFactory,
+            $configurationService,
+            $this->logService,
+            $this->translation()
+        );
 
         self::assertTrue($subject->verifyToken($this->site)['valid']);
     }
@@ -214,7 +232,7 @@ final class CloudflareApiServiceTest extends UnitTestCase
         $result = $this->subject->verifyToken($this->site);
 
         self::assertFalse($result['valid']);
-        self::assertStringContainsString('IGNITERCF_ACCOUNT_ID', $result['message']);
+        self::assertStringContainsString('api.token.accountHint', $result['message']);
     }
 
     #[Test]

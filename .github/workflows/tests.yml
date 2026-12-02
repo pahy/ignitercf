@@ -1,0 +1,53 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    name: PHP ${{ matrix.php }} / TYPO3 ${{ matrix.typo3 }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.2'
+            typo3: '^12.4'
+          - php: '8.3'
+            typo3: '^12.4'
+          - php: '8.3'
+            typo3: '^13.4'
+          - php: '8.4'
+            typo3: '^13.4'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_sqlite, sqlite3, intl, mbstring, xml, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies (TYPO3 ${{ matrix.typo3 }})
+        run: |
+          composer require --no-update --dev \
+            "typo3/cms-core:${{ matrix.typo3 }}" \
+            "typo3/cms-backend:${{ matrix.typo3 }}" \
+            "typo3/cms-frontend:${{ matrix.typo3 }}" \
+            "typo3/cms-extbase:${{ matrix.typo3 }}" \
+            "typo3/cms-fluid:${{ matrix.typo3 }}"
+          composer update --no-interaction --prefer-dist --no-progress
+
+      - name: Lint PHP
+        run: find Classes Configuration Tests ext_localconf.php -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Unit tests
+        run: vendor/bin/phpunit -c Build/UnitTests.xml
+
+      - name: Functional tests (SQLite)
+        env:
+          typo3DatabaseDriver: pdo_sqlite
+        run: vendor/bin/phpunit -c Build/FunctionalTests.xml

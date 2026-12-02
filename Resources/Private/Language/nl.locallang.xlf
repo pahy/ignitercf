@@ -416,6 +416,36 @@
                 <source>Testing...</source>
                 <target>Testen...</target>
             </trans-unit>
+
+            <!-- Purge feedback, notifications, Cloudflare API messages -->
+            <trans-unit id="ajax.invalidPageId"><source>Invalid page ID</source><target>Ongeldige pagina-ID</target></trans-unit>
+            <trans-unit id="ajax.pageCleared"><source>Cloudflare cache cleared for page %d</source><target>Cloudflare-cache geleegd voor pagina %d</target></trans-unit>
+            <trans-unit id="ajax.allCleared"><source>Cloudflare cache cleared for all zones</source><target>Cloudflare-cache geleegd voor alle zones</target></trans-unit>
+            <trans-unit id="ajax.nothingPurged"><source>Nothing was purged: no site has a complete Cloudflare configuration, or the page has no public URL.</source><target>Er is niets gepurged: geen enkele site heeft een volledige Cloudflare-configuratie, of de pagina heeft geen openbare URL.</target></trans-unit>
+            <trans-unit id="ajax.disabledInDevelopment"><source>Purging is disabled in the Development context (setting "allowInDevelopment").</source><target>Purgen is uitgeschakeld in de Development-context (instelling "allowInDevelopment").</target></trans-unit>
+            <trans-unit id="ajax.purgeFailed"><source>Cloudflare purge failed: %s</source><target>Cloudflare-purge mislukt: %s</target></trans-unit>
+            <trans-unit id="ajax.error"><source>Error: %s</source><target>Fout: %s</target></trans-unit>
+            <trans-unit id="ajax.siteRequired"><source>Site identifier is required</source><target>Site-identifier is vereist</target></trans-unit>
+            <trans-unit id="ajax.siteNotFound"><source>Site "%s" not found</source><target>Site "%s" niet gevonden</target></trans-unit>
+            <trans-unit id="ajax.connectionFailed"><source>Connection test failed: %s</source><target>Verbindingstest mislukt: %s</target></trans-unit>
+            <trans-unit id="notification.title"><source>Cloudflare Cache</source><target>Cloudflare-cache</target></trans-unit>
+            <trans-unit id="notification.errorTitle"><source>Cloudflare Cache Error</source><target>Cloudflare-cachefout</target></trans-unit>
+            <trans-unit id="notification.purgedOne"><source>Cache cleared for 1 URL</source><target>Cache geleegd voor 1 URL</target></trans-unit>
+            <trans-unit id="notification.purgedMany"><source>Cache cleared for %d URLs</source><target>Cache geleegd voor %d URL's</target></trans-unit>
+            <trans-unit id="notification.purgeFailed"><source>Cache purge failed</source><target>Cache leegmaken mislukt</target></trans-unit>
+            <trans-unit id="api.token.notConfigured"><source>API Token is not configured</source><target>API-token is niet geconfigureerd</target></trans-unit>
+            <trans-unit id="api.token.skipped"><source>Skipped - Zone ID missing</source><target>Overgeslagen – zone-ID ontbreekt</target></trans-unit>
+            <trans-unit id="api.zone.notConfigured"><source>Zone ID is not configured</source><target>Zone-ID is niet geconfigureerd</target></trans-unit>
+            <trans-unit id="api.token.verificationFailed"><source>Token verification failed</source><target>Tokencontrole mislukt</target></trans-unit>
+            <trans-unit id="api.token.accountHint"><source>(account-owned tokens: set IGNITERCF_ACCOUNT_ID)</source><target>(accounttokens: stel IGNITERCF_ACCOUNT_ID in)</target></trans-unit>
+            <trans-unit id="api.token.status"><source>Token status: %s</source><target>Tokenstatus: %s</target></trans-unit>
+            <trans-unit id="api.token.valid"><source>Token is valid and active</source><target>Token is geldig en actief</target></trans-unit>
+            <trans-unit id="api.connectionFailed"><source>Connection failed: %s</source><target>Verbinding mislukt: %s</target></trans-unit>
+            <trans-unit id="api.zone.notFound"><source>Zone not found - check Zone ID</source><target>Zone niet gevonden – controleer het zone-ID</target></trans-unit>
+            <trans-unit id="api.zone.forbidden"><source>Access denied - token lacks zone permissions</source><target>Toegang geweigerd – token mist zonerechten</target></trans-unit>
+            <trans-unit id="api.zone.invalidResponse"><source>Invalid JSON response from Cloudflare API</source><target>Ongeldig JSON-antwoord van de Cloudflare-API</target></trans-unit>
+            <trans-unit id="api.zone.verificationFailed"><source>Zone verification failed</source><target>Zonecontrole mislukt</target></trans-unit>
+            <trans-unit id="api.zone.accessible"><source>Zone "%s" accessible</source><target>Zone "%s" bereikbaar</target></trans-unit>
         </body>
     </file>
 </xliff>

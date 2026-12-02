@@ -416,6 +416,36 @@
                 <source>Testing...</source>
                 <target>测试中...</target>
             </trans-unit>
+
+            <!-- Purge feedback, notifications, Cloudflare API messages -->
+            <trans-unit id="ajax.invalidPageId"><source>Invalid page ID</source><target>无效的页面 ID</target></trans-unit>
+            <trans-unit id="ajax.pageCleared"><source>Cloudflare cache cleared for page %d</source><target>已清除页面 %d 的 Cloudflare 缓存</target></trans-unit>
+            <trans-unit id="ajax.allCleared"><source>Cloudflare cache cleared for all zones</source><target>已清除所有区域的 Cloudflare 缓存</target></trans-unit>
+            <trans-unit id="ajax.nothingPurged"><source>Nothing was purged: no site has a complete Cloudflare configuration, or the page has no public URL.</source><target>未清除任何内容：没有站点具有完整的 Cloudflare 配置，或该页面没有公开 URL。</target></trans-unit>
+            <trans-unit id="ajax.disabledInDevelopment"><source>Purging is disabled in the Development context (setting "allowInDevelopment").</source><target>Development 环境下已禁用清除（设置“allowInDevelopment”）。</target></trans-unit>
+            <trans-unit id="ajax.purgeFailed"><source>Cloudflare purge failed: %s</source><target>Cloudflare 清除失败：%s</target></trans-unit>
+            <trans-unit id="ajax.error"><source>Error: %s</source><target>错误：%s</target></trans-unit>
+            <trans-unit id="ajax.siteRequired"><source>Site identifier is required</source><target>需要站点标识符</target></trans-unit>
+            <trans-unit id="ajax.siteNotFound"><source>Site "%s" not found</source><target>未找到站点“%s”</target></trans-unit>
+            <trans-unit id="ajax.connectionFailed"><source>Connection test failed: %s</source><target>连接测试失败：%s</target></trans-unit>
+            <trans-unit id="notification.title"><source>Cloudflare Cache</source><target>Cloudflare 缓存</target></trans-unit>
+            <trans-unit id="notification.errorTitle"><source>Cloudflare Cache Error</source><target>Cloudflare 缓存错误</target></trans-unit>
+            <trans-unit id="notification.purgedOne"><source>Cache cleared for 1 URL</source><target>已清除 1 个 URL 的缓存</target></trans-unit>
+            <trans-unit id="notification.purgedMany"><source>Cache cleared for %d URLs</source><target>已清除 %d 个 URL 的缓存</target></trans-unit>
+            <trans-unit id="notification.purgeFailed"><source>Cache purge failed</source><target>缓存清除失败</target></trans-unit>
+            <trans-unit id="api.token.notConfigured"><source>API Token is not configured</source><target>未配置 API 令牌</target></trans-unit>
+            <trans-unit id="api.token.skipped"><source>Skipped - Zone ID missing</source><target>已跳过 – 缺少区域 ID</target></trans-unit>
+            <trans-unit id="api.zone.notConfigured"><source>Zone ID is not configured</source><target>未配置区域 ID</target></trans-unit>
+            <trans-unit id="api.token.verificationFailed"><source>Token verification failed</source><target>令牌验证失败</target></trans-unit>
+            <trans-unit id="api.token.accountHint"><source>(account-owned tokens: set IGNITERCF_ACCOUNT_ID)</source><target>（账户级令牌：请设置 IGNITERCF_ACCOUNT_ID）</target></trans-unit>
+            <trans-unit id="api.token.status"><source>Token status: %s</source><target>令牌状态：%s</target></trans-unit>
+            <trans-unit id="api.token.valid"><source>Token is valid and active</source><target>令牌有效且处于活动状态</target></trans-unit>
+            <trans-unit id="api.connectionFailed"><source>Connection failed: %s</source><target>连接失败：%s</target></trans-unit>
+            <trans-unit id="api.zone.notFound"><source>Zone not found - check Zone ID</source><target>未找到区域 – 请检查区域 ID</target></trans-unit>
+            <trans-unit id="api.zone.forbidden"><source>Access denied - token lacks zone permissions</source><target>访问被拒绝 – 令牌缺少区域权限</target></trans-unit>
+            <trans-unit id="api.zone.invalidResponse"><source>Invalid JSON response from Cloudflare API</source><target>Cloudflare API 返回的 JSON 无效</target></trans-unit>
+            <trans-unit id="api.zone.verificationFailed"><source>Zone verification failed</source><target>区域验证失败</target></trans-unit>
+            <trans-unit id="api.zone.accessible"><source>Zone "%s" accessible</source><target>区域“%s”可访问</target></trans-unit>
         </body>
     </file>
 </xliff>

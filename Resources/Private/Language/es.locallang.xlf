@@ -416,6 +416,36 @@
                 <source>Testing...</source>
                 <target>Probando...</target>
             </trans-unit>
+
+            <!-- Purge feedback, notifications, Cloudflare API messages -->
+            <trans-unit id="ajax.invalidPageId"><source>Invalid page ID</source><target>ID de página no válido</target></trans-unit>
+            <trans-unit id="ajax.pageCleared"><source>Cloudflare cache cleared for page %d</source><target>Caché de Cloudflare vaciada para la página %d</target></trans-unit>
+            <trans-unit id="ajax.allCleared"><source>Cloudflare cache cleared for all zones</source><target>Caché de Cloudflare vaciada para todas las zonas</target></trans-unit>
+            <trans-unit id="ajax.nothingPurged"><source>Nothing was purged: no site has a complete Cloudflare configuration, or the page has no public URL.</source><target>No se purgó nada: ningún sitio tiene una configuración completa de Cloudflare, o la página no tiene URL pública.</target></trans-unit>
+            <trans-unit id="ajax.disabledInDevelopment"><source>Purging is disabled in the Development context (setting "allowInDevelopment").</source><target>La purga está desactivada en el contexto Development (ajuste «allowInDevelopment»).</target></trans-unit>
+            <trans-unit id="ajax.purgeFailed"><source>Cloudflare purge failed: %s</source><target>Error al purgar Cloudflare: %s</target></trans-unit>
+            <trans-unit id="ajax.error"><source>Error: %s</source><target>Error: %s</target></trans-unit>
+            <trans-unit id="ajax.siteRequired"><source>Site identifier is required</source><target>Se requiere el identificador del sitio</target></trans-unit>
+            <trans-unit id="ajax.siteNotFound"><source>Site "%s" not found</source><target>Sitio «%s» no encontrado</target></trans-unit>
+            <trans-unit id="ajax.connectionFailed"><source>Connection test failed: %s</source><target>Error en la prueba de conexión: %s</target></trans-unit>
+            <trans-unit id="notification.title"><source>Cloudflare Cache</source><target>Caché de Cloudflare</target></trans-unit>
+            <trans-unit id="notification.errorTitle"><source>Cloudflare Cache Error</source><target>Error de la caché de Cloudflare</target></trans-unit>
+            <trans-unit id="notification.purgedOne"><source>Cache cleared for 1 URL</source><target>Caché vaciada para 1 URL</target></trans-unit>
+            <trans-unit id="notification.purgedMany"><source>Cache cleared for %d URLs</source><target>Caché vaciada para %d URL</target></trans-unit>
+            <trans-unit id="notification.purgeFailed"><source>Cache purge failed</source><target>Error al purgar la caché</target></trans-unit>
+            <trans-unit id="api.token.notConfigured"><source>API Token is not configured</source><target>El token de API no está configurado</target></trans-unit>
+            <trans-unit id="api.token.skipped"><source>Skipped - Zone ID missing</source><target>Omitido – falta el ID de zona</target></trans-unit>
+            <trans-unit id="api.zone.notConfigured"><source>Zone ID is not configured</source><target>El ID de zona no está configurado</target></trans-unit>
+            <trans-unit id="api.token.verificationFailed"><source>Token verification failed</source><target>Error al verificar el token</target></trans-unit>
+            <trans-unit id="api.token.accountHint"><source>(account-owned tokens: set IGNITERCF_ACCOUNT_ID)</source><target>(tokens de cuenta: defina IGNITERCF_ACCOUNT_ID)</target></trans-unit>
+            <trans-unit id="api.token.status"><source>Token status: %s</source><target>Estado del token: %s</target></trans-unit>
+            <trans-unit id="api.token.valid"><source>Token is valid and active</source><target>El token es válido y está activo</target></trans-unit>
+            <trans-unit id="api.connectionFailed"><source>Connection failed: %s</source><target>Error de conexión: %s</target></trans-unit>
+            <trans-unit id="api.zone.notFound"><source>Zone not found - check Zone ID</source><target>Zona no encontrada – compruebe el ID de zona</target></trans-unit>
+            <trans-unit id="api.zone.forbidden"><source>Access denied - token lacks zone permissions</source><target>Acceso denegado – el token no tiene permisos sobre la zona</target></trans-unit>
+            <trans-unit id="api.zone.invalidResponse"><source>Invalid JSON response from Cloudflare API</source><target>Respuesta JSON no válida de la API de Cloudflare</target></trans-unit>
+            <trans-unit id="api.zone.verificationFailed"><source>Zone verification failed</source><target>Error al verificar la zona</target></trans-unit>
+            <trans-unit id="api.zone.accessible"><source>Zone "%s" accessible</source><target>Zona «%s» accesible</target></trans-unit>
         </body>
     </file>
 </xliff>

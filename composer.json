@@ -47,5 +47,9 @@
             "typo3/class-alias-loader": true
         },
         "sort-packages": true
+    },
+    "suggest": {
+        "typo3/cms-scheduler": "Scheduler tasks for purging and log cleanup",
+        "typo3/cms-dashboard": "Dashboard widgets for purge activity and configuration status"
     }
 }

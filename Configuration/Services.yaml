@@ -6,6 +6,10 @@ services:
 
   Pahy\Ignitercf\:
     resource: '../Classes/*'
+    # Need optional packages (EXT:scheduler, EXT:dashboard): registered in Services.php if present
+    exclude:
+      - '../Classes/Task'
+      - '../Classes/Widgets'
 
   # AJAX Controller (must be public for route dispatcher)
   Pahy\Ignitercf\Controller\CacheController:
@@ -54,19 +58,6 @@ services:
   TYPO3\CMS\Core\Site\SiteFinder:
     public: true
 
-  # Scheduler Tasks and Additional Field Providers (must be public for scheduler instantiation)
-  Pahy\Ignitercf\Task\TestConnectionTask:
-    public: true
-
-  Pahy\Ignitercf\Task\PurgeZoneTaskAdditionalFieldProvider:
-    public: true
-
-  Pahy\Ignitercf\Task\PurgePageTaskAdditionalFieldProvider:
-    public: true
-
-  Pahy\Ignitercf\Task\GenerateChartDataTaskAdditionalFieldProvider:
-    public: true
-
   # Context-Menu Provider registration
   Pahy\Ignitercf\ContextMenu\ItemProvider:
     tags:
@@ -109,30 +100,3 @@ services:
       - name: event.listener
         identifier: 'ignitercf/modify-clear-cache-actions'
         event: TYPO3\CMS\Backend\Backend\Event\ModifyClearCacheActionsEvent
-
-  # Dashboard Widgets (only loaded when EXT:dashboard is installed)
-  dashboard.widget.ignitercf.configurationStatus:
-    class: Pahy\Ignitercf\Widgets\ConfigurationStatusWidget
-    tags:
-      - name: dashboard.widget
-        identifier: 'ignitercf-configuration-status'
-        groupNames: 'systemInfo'
-        title: 'LLL:EXT:ignitercf/Resources/Private/Language/locallang.xlf:widget.configurationStatus.title'
-        description: 'LLL:EXT:ignitercf/Resources/Private/Language/locallang.xlf:widget.configurationStatus.description'
-        iconIdentifier: 'module-ignitercf'
-        height: 'medium'
-        width: 'small'
-
-  dashboard.widget.ignitercf.purgeActivity:
-    class: TYPO3\CMS\Dashboard\Widgets\BarChartWidget
-    arguments:
-      $dataProvider: '@Pahy\Ignitercf\Widgets\Provider\PurgeActivityChartDataProvider'
-    tags:
-      - name: dashboard.widget
-        identifier: 'ignitercf-purge-activity'
-        groupNames: 'systemInfo'
-        title: 'LLL:EXT:ignitercf/Resources/Private/Language/locallang.xlf:widget.purgeActivity.title'
-        description: 'LLL:EXT:ignitercf/Resources/Private/Language/locallang.xlf:widget.purgeActivity.description'
-        iconIdentifier: 'module-ignitercf'
-        height: 'medium'
-        width: 'medium'

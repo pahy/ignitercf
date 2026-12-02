@@ -34,7 +34,8 @@ class CloudflareApiService implements LoggerAwareInterface
     public function __construct(
         private readonly RequestFactory $requestFactory,
         private readonly ConfigurationService $configurationService,
-        private readonly CloudflareLogService $cloudflareLogService
+        private readonly CloudflareLogService $cloudflareLogService,
+        private readonly TranslationService $translationService
     ) {}
 
     /**
@@ -108,7 +109,7 @@ class CloudflareApiService implements LoggerAwareInterface
             return [
                 'valid' => false,
                 'status' => 'not_configured',
-                'message' => 'API Token is not configured',
+                'message' => $this->translationService->translate('api.token.notConfigured'),
             ];
         }
 
@@ -122,9 +123,10 @@ class CloudflareApiService implements LoggerAwareInterface
             $data = $this->decode($response);
 
             if ($data === null || $response->getStatusCode() !== 200 || ($data['success'] ?? false) !== true) {
-                $message = $this->firstErrorMessage($data) ?? 'Token verification failed';
+                $message = $this->firstErrorMessage($data)
+                    ?? $this->translationService->translate('api.token.verificationFailed');
                 if ($accountId === '') {
-                    $message .= ' (account-owned tokens: set IGNITERCF_ACCOUNT_ID)';
+                    $message .= ' ' . $this->translationService->translate('api.token.accountHint');
                 }
 
                 return ['valid' => false, 'status' => 'invalid', 'message' => $message];
@@ -137,21 +139,21 @@ class CloudflareApiService implements LoggerAwareInterface
                 return [
                     'valid' => false,
                     'status' => $tokenStatus,
-                    'message' => sprintf('Token status: %s', $tokenStatus),
+                    'message' => $this->translationService->translate('api.token.status', [$tokenStatus]),
                 ];
             }
 
             return [
                 'valid' => true,
                 'status' => 'active',
-                'message' => 'Token is valid and active',
+                'message' => $this->translationService->translate('api.token.valid'),
                 'expires_on' => $result['expires_on'] ?? null,
             ];
         } catch (\Throwable $e) {
             return [
                 'valid' => false,
                 'status' => 'error',
-                'message' => 'Connection failed: ' . $this->maskSensitiveData($e->getMessage()),
+                'message' => $this->translationService->translate('api.connectionFailed', [$this->maskSensitiveData($e->getMessage())]),
             ];
         }
     }
@@ -178,7 +180,7 @@ class CloudflareApiService implements LoggerAwareInterface
             $result['token'] = [
                 'valid' => false,
                 'status' => 'not_configured',
-                'message' => 'API Token is not configured',
+                'message' => $this->translationService->translate('api.token.notConfigured'),
             ];
             $result['responseTimeMs'] = (microtime(true) - $startTime) * 1000;
             return $result;
@@ -188,12 +190,12 @@ class CloudflareApiService implements LoggerAwareInterface
             $result['token'] = [
                 'valid' => false,
                 'status' => 'skipped',
-                'message' => 'Skipped - Zone ID missing',
+                'message' => $this->translationService->translate('api.token.skipped'),
             ];
             $result['zone'] = [
                 'valid' => false,
                 'status' => 'not_configured',
-                'message' => 'Zone ID is not configured',
+                'message' => $this->translationService->translate('api.zone.notConfigured'),
                 'name' => '',
             ];
             $result['responseTimeMs'] = (microtime(true) - $startTime) * 1000;
@@ -235,19 +237,22 @@ class CloudflareApiService implements LoggerAwareInterface
             $data = $this->decode($response);
 
             if ($statusCode === 404) {
-                return $invalid('not_found', 'Zone not found - check Zone ID');
+                return $invalid('not_found', $this->translationService->translate('api.zone.notFound'));
             }
 
             if ($statusCode === 403) {
-                return $invalid('forbidden', 'Access denied - token lacks zone permissions');
+                return $invalid('forbidden', $this->translationService->translate('api.zone.forbidden'));
             }
 
             if ($data === null) {
-                return $invalid('invalid_response', 'Invalid JSON response from Cloudflare API');
+                return $invalid('invalid_response', $this->translationService->translate('api.zone.invalidResponse'));
             }
 
             if ($statusCode !== 200 || ($data['success'] ?? false) !== true) {
-                return $invalid('error', $this->firstErrorMessage($data) ?? 'Zone verification failed');
+                return $invalid(
+                    'error',
+                    $this->firstErrorMessage($data) ?? $this->translationService->translate('api.zone.verificationFailed')
+                );
             }
 
             $zoneName = $data['result']['name'] ?? 'Unknown';
@@ -255,11 +260,14 @@ class CloudflareApiService implements LoggerAwareInterface
             return [
                 'valid' => true,
                 'status' => $data['result']['status'] ?? 'unknown',
-                'message' => sprintf('Zone "%s" accessible', $zoneName),
+                'message' => $this->translationService->translate('api.zone.accessible', [$zoneName]),
                 'name' => $zoneName,
             ];
         } catch (\Throwable $e) {
-            return $invalid('error', 'Connection failed: ' . $this->maskSensitiveData($e->getMessage()));
+            return $invalid(
+                'error',
+                $this->translationService->translate('api.connectionFailed', [$this->maskSensitiveData($e->getMessage())])
+            );
         }
     }
 

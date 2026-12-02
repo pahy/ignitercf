@@ -416,7 +416,8 @@
                 <source>Testing...</source>
                 <target>Teste...</target>
             </trans-unit>
-            <!-- AJAX / purge feedback -->
+
+            <!-- Purge feedback, notifications, Cloudflare API messages -->
             <trans-unit id="ajax.invalidPageId"><source>Invalid page ID</source><target>Ungültige Seiten-ID</target></trans-unit>
             <trans-unit id="ajax.pageCleared"><source>Cloudflare cache cleared for page %d</source><target>Cloudflare-Cache für Seite %d geleert</target></trans-unit>
             <trans-unit id="ajax.allCleared"><source>Cloudflare cache cleared for all zones</source><target>Cloudflare-Cache für alle Zonen geleert</target></trans-unit>
@@ -427,12 +428,24 @@
             <trans-unit id="ajax.siteRequired"><source>Site identifier is required</source><target>Site-Identifier erforderlich</target></trans-unit>
             <trans-unit id="ajax.siteNotFound"><source>Site "%s" not found</source><target>Site „%s“ nicht gefunden</target></trans-unit>
             <trans-unit id="ajax.connectionFailed"><source>Connection test failed: %s</source><target>Verbindungstest fehlgeschlagen: %s</target></trans-unit>
-            <trans-unit id="notification.title"><source>Cloudflare Cache</source></trans-unit>
+            <trans-unit id="notification.title"><source>Cloudflare Cache</source><target>Cloudflare-Cache</target></trans-unit>
             <trans-unit id="notification.errorTitle"><source>Cloudflare Cache Error</source><target>Cloudflare-Cache-Fehler</target></trans-unit>
             <trans-unit id="notification.purgedOne"><source>Cache cleared for 1 URL</source><target>Cache für 1 URL erfolgreich gelöscht</target></trans-unit>
             <trans-unit id="notification.purgedMany"><source>Cache cleared for %d URLs</source><target>Cache für %d URLs erfolgreich gelöscht</target></trans-unit>
             <trans-unit id="notification.purgeFailed"><source>Cache purge failed</source><target>Cache-Löschung fehlgeschlagen</target></trans-unit>
-
+            <trans-unit id="api.token.notConfigured"><source>API Token is not configured</source><target>API-Token ist nicht konfiguriert</target></trans-unit>
+            <trans-unit id="api.token.skipped"><source>Skipped - Zone ID missing</source><target>Übersprungen – Zone-ID fehlt</target></trans-unit>
+            <trans-unit id="api.zone.notConfigured"><source>Zone ID is not configured</source><target>Zone-ID ist nicht konfiguriert</target></trans-unit>
+            <trans-unit id="api.token.verificationFailed"><source>Token verification failed</source><target>Token-Prüfung fehlgeschlagen</target></trans-unit>
+            <trans-unit id="api.token.accountHint"><source>(account-owned tokens: set IGNITERCF_ACCOUNT_ID)</source><target>(Account-eigene Token: IGNITERCF_ACCOUNT_ID setzen)</target></trans-unit>
+            <trans-unit id="api.token.status"><source>Token status: %s</source><target>Token-Status: %s</target></trans-unit>
+            <trans-unit id="api.token.valid"><source>Token is valid and active</source><target>Token ist gültig und aktiv</target></trans-unit>
+            <trans-unit id="api.connectionFailed"><source>Connection failed: %s</source><target>Verbindung fehlgeschlagen: %s</target></trans-unit>
+            <trans-unit id="api.zone.notFound"><source>Zone not found - check Zone ID</source><target>Zone nicht gefunden – Zone-ID prüfen</target></trans-unit>
+            <trans-unit id="api.zone.forbidden"><source>Access denied - token lacks zone permissions</source><target>Zugriff verweigert – dem Token fehlen Zonen-Rechte</target></trans-unit>
+            <trans-unit id="api.zone.invalidResponse"><source>Invalid JSON response from Cloudflare API</source><target>Ungültige JSON-Antwort der Cloudflare-API</target></trans-unit>
+            <trans-unit id="api.zone.verificationFailed"><source>Zone verification failed</source><target>Zonen-Prüfung fehlgeschlagen</target></trans-unit>
+            <trans-unit id="api.zone.accessible"><source>Zone "%s" accessible</source><target>Zone „%s“ erreichbar</target></trans-unit>
         </body>
     </file>
 </xliff>

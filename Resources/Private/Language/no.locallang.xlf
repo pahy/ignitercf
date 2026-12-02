@@ -416,6 +416,36 @@
                 <source>Testing...</source>
                 <target>Tester...</target>
             </trans-unit>
+
+            <!-- Purge feedback, notifications, Cloudflare API messages -->
+            <trans-unit id="ajax.invalidPageId"><source>Invalid page ID</source><target>Ugyldig side-ID</target></trans-unit>
+            <trans-unit id="ajax.pageCleared"><source>Cloudflare cache cleared for page %d</source><target>Cloudflare-hurtigbuffer tømt for side %d</target></trans-unit>
+            <trans-unit id="ajax.allCleared"><source>Cloudflare cache cleared for all zones</source><target>Cloudflare-hurtigbuffer tømt for alle soner</target></trans-unit>
+            <trans-unit id="ajax.nothingPurged"><source>Nothing was purged: no site has a complete Cloudflare configuration, or the page has no public URL.</source><target>Ingenting ble tømt: ingen nettsteder har en komplett Cloudflare-konfigurasjon, eller siden har ingen offentlig URL.</target></trans-unit>
+            <trans-unit id="ajax.disabledInDevelopment"><source>Purging is disabled in the Development context (setting "allowInDevelopment").</source><target>Tømming er deaktivert i Development-konteksten (innstillingen «allowInDevelopment»).</target></trans-unit>
+            <trans-unit id="ajax.purgeFailed"><source>Cloudflare purge failed: %s</source><target>Cloudflare-tømming mislyktes: %s</target></trans-unit>
+            <trans-unit id="ajax.error"><source>Error: %s</source><target>Feil: %s</target></trans-unit>
+            <trans-unit id="ajax.siteRequired"><source>Site identifier is required</source><target>Nettsted-identifikator er påkrevd</target></trans-unit>
+            <trans-unit id="ajax.siteNotFound"><source>Site "%s" not found</source><target>Nettstedet «%s» ble ikke funnet</target></trans-unit>
+            <trans-unit id="ajax.connectionFailed"><source>Connection test failed: %s</source><target>Tilkoblingstesten mislyktes: %s</target></trans-unit>
+            <trans-unit id="notification.title"><source>Cloudflare Cache</source><target>Cloudflare-hurtigbuffer</target></trans-unit>
+            <trans-unit id="notification.errorTitle"><source>Cloudflare Cache Error</source><target>Cloudflare-hurtigbufferfeil</target></trans-unit>
+            <trans-unit id="notification.purgedOne"><source>Cache cleared for 1 URL</source><target>Hurtigbuffer tømt for 1 URL</target></trans-unit>
+            <trans-unit id="notification.purgedMany"><source>Cache cleared for %d URLs</source><target>Hurtigbuffer tømt for %d URL-er</target></trans-unit>
+            <trans-unit id="notification.purgeFailed"><source>Cache purge failed</source><target>Tømming av hurtigbufferen mislyktes</target></trans-unit>
+            <trans-unit id="api.token.notConfigured"><source>API Token is not configured</source><target>API-token er ikke konfigurert</target></trans-unit>
+            <trans-unit id="api.token.skipped"><source>Skipped - Zone ID missing</source><target>Hoppet over – sone-ID mangler</target></trans-unit>
+            <trans-unit id="api.zone.notConfigured"><source>Zone ID is not configured</source><target>Sone-ID er ikke konfigurert</target></trans-unit>
+            <trans-unit id="api.token.verificationFailed"><source>Token verification failed</source><target>Tokenverifisering mislyktes</target></trans-unit>
+            <trans-unit id="api.token.accountHint"><source>(account-owned tokens: set IGNITERCF_ACCOUNT_ID)</source><target>(kontotokener: sett IGNITERCF_ACCOUNT_ID)</target></trans-unit>
+            <trans-unit id="api.token.status"><source>Token status: %s</source><target>Tokenstatus: %s</target></trans-unit>
+            <trans-unit id="api.token.valid"><source>Token is valid and active</source><target>Token er gyldig og aktivt</target></trans-unit>
+            <trans-unit id="api.connectionFailed"><source>Connection failed: %s</source><target>Tilkobling mislyktes: %s</target></trans-unit>
+            <trans-unit id="api.zone.notFound"><source>Zone not found - check Zone ID</source><target>Sonen ble ikke funnet – sjekk sone-ID</target></trans-unit>
+            <trans-unit id="api.zone.forbidden"><source>Access denied - token lacks zone permissions</source><target>Tilgang nektet – tokenet mangler sonetillatelser</target></trans-unit>
+            <trans-unit id="api.zone.invalidResponse"><source>Invalid JSON response from Cloudflare API</source><target>Ugyldig JSON-svar fra Cloudflare-API-et</target></trans-unit>
+            <trans-unit id="api.zone.verificationFailed"><source>Zone verification failed</source><target>Soneverifisering mislyktes</target></trans-unit>
+            <trans-unit id="api.zone.accessible"><source>Zone "%s" accessible</source><target>Sonen «%s» er tilgjengelig</target></trans-unit>
         </body>
     </file>
 </xliff>

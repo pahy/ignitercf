@@ -605,7 +605,8 @@
             <trans-unit id="ajax.testConnection.testingConnection">
                 <source>Testing connection...</source>
             </trans-unit>
-            <!-- AJAX / purge feedback -->
+
+            <!-- Purge feedback, notifications, Cloudflare API messages -->
             <trans-unit id="ajax.invalidPageId"><source>Invalid page ID</source></trans-unit>
             <trans-unit id="ajax.pageCleared"><source>Cloudflare cache cleared for page %d</source></trans-unit>
             <trans-unit id="ajax.allCleared"><source>Cloudflare cache cleared for all zones</source></trans-unit>
@@ -621,7 +622,19 @@
             <trans-unit id="notification.purgedOne"><source>Cache cleared for 1 URL</source></trans-unit>
             <trans-unit id="notification.purgedMany"><source>Cache cleared for %d URLs</source></trans-unit>
             <trans-unit id="notification.purgeFailed"><source>Cache purge failed</source></trans-unit>
-
+            <trans-unit id="api.token.notConfigured"><source>API Token is not configured</source></trans-unit>
+            <trans-unit id="api.token.skipped"><source>Skipped - Zone ID missing</source></trans-unit>
+            <trans-unit id="api.zone.notConfigured"><source>Zone ID is not configured</source></trans-unit>
+            <trans-unit id="api.token.verificationFailed"><source>Token verification failed</source></trans-unit>
+            <trans-unit id="api.token.accountHint"><source>(account-owned tokens: set IGNITERCF_ACCOUNT_ID)</source></trans-unit>
+            <trans-unit id="api.token.status"><source>Token status: %s</source></trans-unit>
+            <trans-unit id="api.token.valid"><source>Token is valid and active</source></trans-unit>
+            <trans-unit id="api.connectionFailed"><source>Connection failed: %s</source></trans-unit>
+            <trans-unit id="api.zone.notFound"><source>Zone not found - check Zone ID</source></trans-unit>
+            <trans-unit id="api.zone.forbidden"><source>Access denied - token lacks zone permissions</source></trans-unit>
+            <trans-unit id="api.zone.invalidResponse"><source>Invalid JSON response from Cloudflare API</source></trans-unit>
+            <trans-unit id="api.zone.verificationFailed"><source>Zone verification failed</source></trans-unit>
+            <trans-unit id="api.zone.accessible"><source>Zone "%s" accessible</source></trans-unit>
         </body>
     </file>
 </xliff>

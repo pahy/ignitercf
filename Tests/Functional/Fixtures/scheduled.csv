@@ -1,0 +1,14 @@
+"pages"
+,"uid","pid","title","slug","doktype","sys_language_uid","l10n_parent","hidden","deleted","starttime","endtime"
+,1,0,"Root","/",1,0,0,0,0,0,0
+,2,1,"start inside window","/a",1,0,0,0,0,1500,0
+,3,1,"end on upper boundary","/b",1,0,0,0,0,0,2000
+,4,1,"start on lower boundary (excluded)","/c",1,0,0,0,0,1000,0
+,5,1,"hidden (excluded)","/d",1,0,0,1,0,1500,0
+,6,1,"deleted (excluded)","/e",1,0,0,0,1,0,1500
+,7,1,"translation of 8","/f",1,1,8,0,0,1600,0
+,8,1,"original of 7","/g",1,0,0,0,0,0,0
+"tt_content"
+,"uid","pid","sys_language_uid","header","CType","hidden","deleted","starttime","endtime"
+,1,9,0,"content with end inside window","text",0,0,0,1700
+,2,10,0,"content before window (excluded)","text",0,0,500,0

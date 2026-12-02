@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **The container build failed in projects without EXT:dashboard or EXT:scheduler**, because the dashboard
+  widgets and Scheduler tasks were registered unconditionally. They are now registered in
+  `Configuration/Services.php` only when the package is installed (both are listed under `suggest`).
+- Commands and tasks report the real reason when purging is off (Development guard vs. global switch).
+- No more silent `catch` blocks: broken extension configuration, invalid chart cache or log timestamps
+  and an unknown extension version are logged.
+- The site status in the backend module showed the first 8 characters of the API token; it is fully masked.
+
+### Changed
+- `BackendController` (553 lines) is split into `ModuleStatusService`, `LogEntryPresenter` and
+  `ModuleUserSettings`. Module labels now follow the backend user's language.
+- Cloudflare API messages (token/zone check) are translatable; all 9 language files contain the
+  new labels.
+
+### Added
+- Functional tests (SQLite) for the DataHandler hooks and the scheduled-publication query, GitHub
+  Actions workflow (PHP 8.2-8.4, TYPO3 12.4 and 13.4).
+
 ## [1.5.0] - 2026-12-02
 
 ### Safety

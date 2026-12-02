@@ -416,6 +416,36 @@
                 <source>Testing...</source>
                 <target>परीक्षण हो रहा है...</target>
             </trans-unit>
+
+            <!-- Purge feedback, notifications, Cloudflare API messages -->
+            <trans-unit id="ajax.invalidPageId"><source>Invalid page ID</source><target>अमान्य पेज ID</target></trans-unit>
+            <trans-unit id="ajax.pageCleared"><source>Cloudflare cache cleared for page %d</source><target>पेज %d के लिए Cloudflare कैश साफ़ किया गया</target></trans-unit>
+            <trans-unit id="ajax.allCleared"><source>Cloudflare cache cleared for all zones</source><target>सभी ज़ोन के लिए Cloudflare कैश साफ़ किया गया</target></trans-unit>
+            <trans-unit id="ajax.nothingPurged"><source>Nothing was purged: no site has a complete Cloudflare configuration, or the page has no public URL.</source><target>कुछ भी पर्ज नहीं हुआ: किसी साइट का Cloudflare कॉन्फ़िगरेशन पूरा नहीं है, या पेज का कोई सार्वजनिक URL नहीं है।</target></trans-unit>
+            <trans-unit id="ajax.disabledInDevelopment"><source>Purging is disabled in the Development context (setting "allowInDevelopment").</source><target>Development संदर्भ में पर्ज अक्षम है (सेटिंग "allowInDevelopment")।</target></trans-unit>
+            <trans-unit id="ajax.purgeFailed"><source>Cloudflare purge failed: %s</source><target>Cloudflare पर्ज विफल: %s</target></trans-unit>
+            <trans-unit id="ajax.error"><source>Error: %s</source><target>त्रुटि: %s</target></trans-unit>
+            <trans-unit id="ajax.siteRequired"><source>Site identifier is required</source><target>साइट पहचानकर्ता आवश्यक है</target></trans-unit>
+            <trans-unit id="ajax.siteNotFound"><source>Site "%s" not found</source><target>साइट "%s" नहीं मिली</target></trans-unit>
+            <trans-unit id="ajax.connectionFailed"><source>Connection test failed: %s</source><target>कनेक्शन परीक्षण विफल: %s</target></trans-unit>
+            <trans-unit id="notification.title"><source>Cloudflare Cache</source><target>Cloudflare कैश</target></trans-unit>
+            <trans-unit id="notification.errorTitle"><source>Cloudflare Cache Error</source><target>Cloudflare कैश त्रुटि</target></trans-unit>
+            <trans-unit id="notification.purgedOne"><source>Cache cleared for 1 URL</source><target>1 URL के लिए कैश साफ़ किया गया</target></trans-unit>
+            <trans-unit id="notification.purgedMany"><source>Cache cleared for %d URLs</source><target>%d URL के लिए कैश साफ़ किया गया</target></trans-unit>
+            <trans-unit id="notification.purgeFailed"><source>Cache purge failed</source><target>कैश पर्ज विफल</target></trans-unit>
+            <trans-unit id="api.token.notConfigured"><source>API Token is not configured</source><target>API टोकन कॉन्फ़िगर नहीं है</target></trans-unit>
+            <trans-unit id="api.token.skipped"><source>Skipped - Zone ID missing</source><target>छोड़ा गया – ज़ोन ID अनुपस्थित</target></trans-unit>
+            <trans-unit id="api.zone.notConfigured"><source>Zone ID is not configured</source><target>ज़ोन ID कॉन्फ़िगर नहीं है</target></trans-unit>
+            <trans-unit id="api.token.verificationFailed"><source>Token verification failed</source><target>टोकन सत्यापन विफल</target></trans-unit>
+            <trans-unit id="api.token.accountHint"><source>(account-owned tokens: set IGNITERCF_ACCOUNT_ID)</source><target>(खाता-स्तरीय टोकन: IGNITERCF_ACCOUNT_ID सेट करें)</target></trans-unit>
+            <trans-unit id="api.token.status"><source>Token status: %s</source><target>टोकन स्थिति: %s</target></trans-unit>
+            <trans-unit id="api.token.valid"><source>Token is valid and active</source><target>टोकन मान्य और सक्रिय है</target></trans-unit>
+            <trans-unit id="api.connectionFailed"><source>Connection failed: %s</source><target>कनेक्शन विफल: %s</target></trans-unit>
+            <trans-unit id="api.zone.notFound"><source>Zone not found - check Zone ID</source><target>ज़ोन नहीं मिला – ज़ोन ID जाँचें</target></trans-unit>
+            <trans-unit id="api.zone.forbidden"><source>Access denied - token lacks zone permissions</source><target>पहुँच अस्वीकृत – टोकन के पास ज़ोन अनुमतियाँ नहीं हैं</target></trans-unit>
+            <trans-unit id="api.zone.invalidResponse"><source>Invalid JSON response from Cloudflare API</source><target>Cloudflare API से अमान्य JSON उत्तर</target></trans-unit>
+            <trans-unit id="api.zone.verificationFailed"><source>Zone verification failed</source><target>ज़ोन सत्यापन विफल</target></trans-unit>
+            <trans-unit id="api.zone.accessible"><source>Zone "%s" accessible</source><target>ज़ोन "%s" उपलब्ध है</target></trans-unit>
         </body>
     </file>
 </xliff>
